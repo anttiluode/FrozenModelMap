@@ -17,16 +17,16 @@ RANDOM = "#f47230"   # categorical slot 2 (below 3:1 on white: values are printe
 
 # (group, label, chosen, random)
 ROWS = [
-    ("Transformers, rotary clock at half speed: restore 6 heads (rows 1-5), or slow only 27 groups (row 6)", None, None, None, None),
-    ("", "Qwen3-1.7B, induction, 6 of 448 heads", 0.985, 0.000, "0.985 / 0.000"),
-    ("", "SmolLM2-1.7B, induction, 6 of 768 heads", 0.947, 0.002, "0.947 / 0.002"),
-    ("", "Pythia-1b, induction, 6 of 128 heads", 0.963, 0.028, "0.963 / 0.028"),
-    ("", "Qwen3-1.7B, ordinary text, 6 heads", 0.807, 0.051, "0.807 / 0.051"),
-    ("", "SmolLM2-1.7B, ordinary text, 6 heads", 0.384, 0.020, "0.384 / 0.020"),
-    ("", "Qwen3-1.7B, Jacobian lens, slow 27 of 224 kv groups", 0.94, 0.19, "0.94  / 0.19 "),
-    ("Mamba-1.4B: copy the recurrent state of prompt A into prompt B, mid-filler", None, None, None, None),
-    ("", "capital, 8 of 48 layers", 0.99, 0.009, "0.99  / 0.009"),
-    ("", "country, 128 of 4,096 channels (share of layer 36)", 0.93, 0.001, "0.93  / 0.001"),
+    ("Transformers, rotary clock at half speed", None, None, None, None),
+    ("", "Qwen3-1.7B induction, 6 of 448 heads: damage repaired", 0.985, 0.000, "0.985 / 0.000"),
+    ("", "SmolLM2-1.7B induction, 6 of 768 heads: damage repaired", 0.947, 0.002, "0.947 / 0.002"),
+    ("", "Pythia-1b induction, 6 of 128 heads: damage repaired", 0.963, 0.028, "0.963 / 0.028"),
+    ("", "Qwen3-1.7B text loss, 6 heads: damage repaired", 0.807, 0.051, "0.807 / 0.051"),
+    ("", "SmolLM2-1.7B text loss, 6 heads: damage repaired", 0.384, 0.020, "0.384 / 0.020"),
+    ("", "Qwen3-1.7B Jacobian lens, 27 of 224 kv groups: change reproduced", 0.94, 0.19, "0.94  / 0.19 "),
+    ("Mamba-1.4B, recurrent state copied from prompt A into prompt B mid-filler", None, None, None, None),
+    ("", "capital, 8 of 48 layers: answer gap moved", 0.99, 0.009, "0.99  / 0.009"),
+    ("", "country, 128 of 4,096 channels: share of layer 36's transfer", 0.93, 0.001, "0.93  / 0.001"),
 ]
 
 fig, ax = plt.subplots(figsize=(10.5, 5.6), dpi=200)
@@ -62,7 +62,7 @@ ax.grid(axis="x", color=GRID, lw=0.8)
 ax.set_axisbelow(True)
 for s in ax.spines.values():
     s.set_visible(False)
-ax.set_xlabel("share of the effect carried by the set", color=TEXT2, fontsize=9)
+ax.set_xlabel("share carried by the set (what it is a share of: end of each row label)", color=TEXT2, fontsize=9)
 
 h1 = ax.scatter([], [], s=70, color=CHOSEN, label="the few units the method picked")
 h2 = ax.scatter([], [], s=70, color=RANDOM, label="the same number of random units (median of draws)")
@@ -71,6 +71,6 @@ leg = fig.legend(handles=[h1, h2], loc="upper left", bbox_to_anchor=(0.01, 0.995
 for t in leg.get_texts():
     t.set_color(TEXT)
 
-fig.subplots_adjust(left=0.40, right=0.84, top=0.88, bottom=0.1)
+fig.subplots_adjust(left=0.45, right=0.84, top=0.88, bottom=0.1)
 fig.savefig("figures/1_few_units.png", facecolor=SURFACE)
 print("saved figures/1_few_units.png")
