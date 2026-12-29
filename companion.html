@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Frozen model map</title>
-<meta name="claude:search" content="An illustrated companion to a research paper on how a frozen transformer (Qwen3-1.7B) and a frozen state-space model (Mamba-1.4B) handle information over time. Readers move sliders to see the rotary clock function and Mamba's state update and forgetting curve with measured values, and compare a few chosen units against random ones. Deep navy explainer with charts, formulas, a glossary and links to the experiment records.">
+<meta name="claude:search" content="An illustrated companion to a research paper on how a frozen transformer (Qwen3-1.7B) and a frozen state-space model (Mamba-1.4B) handle information over time. It opens with one worked memory-transplant example; readers then move sliders to see the rotary clock function and Mamba's state update and forgetting curve with measured values, and compare a few chosen units against random ones. Deep navy explainer with charts, formulas, a glossary and links to the experiment records.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -168,10 +168,30 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 </header>
 
 <nav class="band alt" style="padding-block:4px" aria-label="Sections"><div class="scroll">
- <a href="#shape">The shared shape</a><a href="#method">Two functions we measure with</a><a href="#clock">The rotary clock</a><a href="#mamba">Mamba's update</a><a href="#side">Side by side</a><a href="#fail">What failed</a><a href="#scope">A causal microscope?</a><a href="#words">Glossary</a><a href="#sources">Sources</a>
+ <a href="#example">One transplant</a><a href="#shape">The shared shape</a><a href="#method">Two functions we measure with</a><a href="#clock">The rotary clock</a><a href="#mamba">Mamba's update</a><a href="#side">Side by side</a><a href="#fail">What failed</a><a href="#scope">A causal microscope?</a><a href="#words">Glossary</a><a href="#sources">Sources</a>
 </div></nav>
 
-<section class="band" id="shape">
+<section class="band" id="example">
+ <div>
+  <h2>One memory transplant, step by step</h2>
+  <p>Two prompts to Mamba-1.4B, identical except for the opening clue. Neither names the country.</p>
+  <div class="two">
+   <div class="steps" style="grid-template-columns:minmax(0,1fr);margin:0"><div><b>Prompt A</b>"My friend told me about the country famous for tulips and windmills. Last week we talked about it during a long walk along the river, while the weather slowly turned cold and grey and the light began to fade. The afternoon was quiet and there was hardly anyone around at the time. Which country was it? It was ___"</div></div>
+   <div class="steps" style="grid-template-columns:minmax(0,1fr);margin:0"><div><b>Prompt B</b>"My friend told me about the land of the rising sun. Last week we talked about it during a long walk along the river, …" The same 30 tokens of neutral filler and the same question follow.</div></div>
+  </div>
+  <div class="steps">
+   <div><b>1. Run both prompts</b>up to the 15th filler token: halfway through the neutral text, before any question.</div>
+   <div><b>2. Copy part of A's state into B</b>layer 36's recurrent state, or only 128 of its 4,096 channels.</div>
+   <div><b>3. Let B run on and score it</b>through the rest of the filler and the question.</div>
+  </div>
+  <p><b>What is scored.</b> A forced choice between two answers: the margin is log p(" the Netherlands") − log p(" Japan"), in nats. Positive means the model prefers A's country. This is not free generation: the model is never asked to write an answer, and we did not check whether "the Netherlands" would be its top word over the whole vocabulary.</p>
+  <div id="ex"></div>
+  <div class="axis"><span></span><div class="ticks"><span style="left:0">−6</span><span style="left:25%">−3</span><span style="left:50%">0</span><span style="left:75%">+3</span><span style="left:100%">+6</span></div><span>margin, T</span></div>
+  <p class="small" style="margin-top:12px"><i>T</i> is how far the copy moved B from its own margin (−5.03) toward A's (+4.82). This pair is from the held-out half of lab run 008 (country question). Over all held-out pairs the medians are: layer 36, <i>T</i> = 0.70; the 128 channels, 93% of that; random channels, 0.1%.</p>
+ </div>
+</section>
+
+<section class="band alt" id="shape">
  <div>
   <h2>A few units carry the effect; the same number of random units carry none</h2>
   <p>Each row is one preregistered measurement. Blue is the set the method picked, pink the same number of random units (median of several draws). Hover a dot for its source. What each row is a share <em>of</em> is named under its label.</p>
@@ -182,7 +202,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  </div>
 </section>
 
-<section class="band alt" id="method">
+<section class="band" id="method">
  <div>
   <h2>Two functions we measure with</h2>
   <p>Nothing is trained or fitted. We break or copy something inside the model and measure how far an answer moves. Two ratios carry most of the results.</p>
@@ -212,7 +232,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  </div>
 </section>
 
-<section class="band" id="clock">
+<section class="band alt" id="clock">
  <div>
   <h2>The rotary clock: a few heads read it, then pass on content</h2>
   <p>A rotary transformer never adds position to its hidden state. Each query and key is split into 64 two-dimensional planes, and each plane is turned by an angle proportional to the token's position. The cached keys are stored already turned. The attention score between token <i>m</i> and token <i>n</i> is:</p>
@@ -245,7 +265,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  </div>
 </section>
 
-<section class="band alt" id="mamba">
+<section class="band" id="mamba">
  <div>
   <h2>Mamba's update: the fact sits in a place, not behind a closed gate</h2>
   <p>Mamba-1.4B has 48 layers. Each holds a recurrent state of 4,096 channels × 16 state dimensions, updated at every token:</p>
@@ -254,10 +274,10 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <ul>
    <li>8 of 48 layers move the answer 99% of the way (8 random layers: 1%). Layer 36 alone moves it 73%, flat across the whole 30-token filler.</li>
    <li>The fact is in the SSM state, not the convolution buffer. 128 of the layer's 4,096 channels carry 95% of the layer's effect, mostly in state dimensions 5, 14 and 7.</li>
-   <li>The same channels answer "Which country was it?". A country described in new words lands in them too (96%), and as the same code: the nearest stored state is the right country in 10 of 12 cases.</li>
+   <li>The same channels answer "Which country was it?". A country described in new words lands in them too: they carry 96% of layer 36's transfer on the capital question (a share of the effect, not an accuracy), and the nearest original state matched the country for 10 of 12 new clues.</li>
    <li>Animals partly share the channels (48 of 128 in common, chance about 4), but more weakly. Layer 36 moves an animal answer 49%, just under the preregistered 50%.</li>
   </ul>
-  <p>These 128 channels forget slowly, so the natural guess was that the model closes their gate to protect what they hold. The curves below are the measured forgetting of layer 36 over the filler: the median over channels of 008's per-channel retention. Drag the speed-up to see what experiment 009 did to the carrying channels.</p>
+  <p>These 128 channels forget slowly, so the natural guess was that the model closes their gate to protect what they hold. The curves below are an <b>estimated survival of the state present before the filler</b>. We measured each channel's total decay over the 30 tokens (lab run 008) and draw a constant-rate curve between the two endpoints. New writes are left out, so the curve cannot predict recall. The slider applies 009's step multiplier to the carrying channels.</p>
   <div class="ctl">
    <div class="btns" role="group" aria-label="State dimension">
     <button type="button" data-dim="5" aria-pressed="false">dimension 5</button><button type="button" data-dim="7" aria-pressed="true">dimension 7</button><button type="button" data-dim="14" aria-pressed="false">dimension 14</button>
@@ -266,11 +286,11 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
    <input type="range" id="cmul" min="-1" max="1" step="0.01" value="0" aria-label="step multiplier for the carrying channels, log scale">
   </div>
   <div class="btns" role="group" aria-label="Measured settings"><button type="button" id="c0">÷ 5.3 (measured)</button><button type="button" id="c1">× 1</button><button type="button" id="c2">× 5.3 (measured)</button></div>
-  <div class="legend"><span><i class="ln" style="border-color:var(--s1)"></i>carrying 128, normal step</span><span><i class="ln" style="border-color:var(--s1);border-top-style:dashed"></i>carrying 128, step × multiplier</span><span><i class="ln" style="border-color:var(--s2)"></i>the other 3,968 channels</span></div>
-  <svg class="chart" id="ret" height="300" aria-label="Fraction of the state kept over 30 filler tokens, carrying channels versus the rest"></svg>
+  <div class="legend"><span><i class="ln" style="border-color:var(--s1)"></i>carrying 128, normal step (estimated)</span><span><i class="ln" style="border-color:var(--s1);border-top-style:dashed"></i>carrying 128, step × multiplier</span><span><i class="ln" style="border-color:var(--s2)"></i>the other 3,968 channels</span></div>
+  <svg class="chart" id="ret" height="300" aria-label="Estimated fraction of the pre-filler state surviving 30 filler tokens, carrying channels versus the rest"></svg>
   <p class="readout" id="reto"></p>
   <div class="measured" id="meas"></div>
-  <p>Two results from 009 retire the gate story. First, the carrying channels take the same small step whether or not the text introduced a country (ratio 1.02 over the identical filler): they are slow whatever the text says. Second, giving them the rest of the layer's step over the filler did not erase the answer. It slightly raised the correct answer's margin, and slowing them lowered it. Random channels did nothing either way. That speed-up also changed how much the filler writes, and it touched one layer only, so how the fact survives is still open.</p>
+  <p>Two results from 009 retire the gate story as we had told it. First, the carrying channels take the same small step whether or not the text introduced a country (ratio 1.02 over the identical filler): they are slow whatever the text says. Second, multiplying their step by 5.3 over the filler did not erase the answer. It raised the correct answer's margin, and dividing it lowered the margin. Random channels did nothing either way. The same change also amplified what the filler writes, and it touched one layer only, so the role of slow decay itself is unresolved. Experiment 010 is planned to separate the two.</p>
 
   <h3>Which ways of ranking "slow" channels find the register</h3>
   <p>Rank layer 36's channels by slowness and count how many of the 128 slowest are carrying channels. Chance is about 4 (dashed line).</p>
@@ -279,7 +299,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  </div>
 </section>
 
-<section class="band" id="side">
+<section class="band alt" id="side">
  <div>
   <h2>Side by side: one localizes an operation, the other storage</h2>
   <div class="tw"><table class="stack">
@@ -297,7 +317,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  </div>
 </section>
 
-<section class="band alt" id="fail">
+<section class="band" id="fail">
  <div>
   <h2>What failed, and taught us something</h2>
   <p>Every prediction was committed before its run. These did not hold.</p>
@@ -314,12 +334,13 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
    <li>Linear "registers" copied words but not computed intermediates.</li>
    <li>32 Mamba channels carried 48% of the layer's effect against a 50% threshold.</li>
    <li>Layer 36 moved animals 49% against a 50% threshold.</li>
+   <li>A speed-up hook that silently did nothing (the library never calls that module) was caught by a check at 50× before the run.</li>
    <li>Speeding up the carrying channels raised the answer's margin. This retired the "closed forget gate" explanation, which had stood for half a day.</li>
   </ul>
  </div>
 </section>
 
-<section class="band" id="scope">
+<section class="band alt" id="scope">
  <div>
   <h2>A causal microscope for frozen models? Partly</h2>
   <div class="two">
@@ -335,7 +356,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  </div>
 </section>
 
-<section class="band alt" id="words">
+<section class="band" id="words">
  <div>
   <h2>Glossary</h2>
   <dl>
@@ -358,7 +379,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  </div>
 </section>
 
-<section class="band" id="sources">
+<section class="band alt" id="sources">
  <div>
   <h2>Sources</h2>
   <p>All code and records are public, except where marked.</p>
@@ -409,6 +430,17 @@ function dotTip(e){const d=e.target.closest('.dot');if(!d)return;const r=ROWS[+d
 $('#dumb').addEventListener('pointerover',dotTip);$('#dumb').addEventListener('focusin',dotTip);
 $('#dumb').addEventListener('pointerout',hideTip);$('#dumb').addEventListener('focusout',hideTip);
 
+/* worked example, lab run 008, held-out pair: the Netherlands (A) into Japan (B), country question */
+const EX=[
+ {l:'Prompt B unchanged',d:'prefers Japan',v:-5.03,t:null,k:'w'},
+ {l:'Prompt A unchanged',d:'prefers the Netherlands',v:4.82,t:null,k:'w'},
+ {l:'B with 128 random channels of A',d:'median of 5 random sets',v:-5.05,t:'0.00',k:'r'},
+ {l:'B with 128 carrying channels of A',d:'of layer 36',v:2.11,t:'0.73',k:'c'},
+ {l:'B with all of layer 36 from A',d:'4,096 channels',v:2.22,t:'0.74',k:'c'},
+ {l:'B with the 8 best layers from A',d:'of 48',v:4.36,t:'0.95',k:'c'}];
+const exX=v=>(v+6)/12*100;
+$('#ex').innerHTML=EX.map(e=>`<div class="dr"><div class="dl"><span>${e.l}</span><span class="dw">${e.d}</span></div><div class="dt"><i style="position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed rgba(255,255,255,.5)"></i><b class="dot ${e.k==='c'?'s1':e.k==='r'?'s2':''}" style="left:${exX(e.v)}%;${e.k==='w'?'background:#fff':''}"></b></div><div class="dv">${e.v>0?'+':''}${e.v.toFixed(2)}${e.t?' · T '+e.t:''}</div></div>`).join('');
+
 /* rotary planes */
 const ctx=$('#ctx'),spd=$('#spd'),rope=$('#rope');
 const TH=[...Array(64).keys()].map(k=>Math.pow(1e6,-2*k/128));
@@ -458,10 +490,10 @@ function drawRet(){
   lab.sort((p,q)=>q[0]-p[0]);let last=-99;lab.forEach(([y,s])=>{let yy=Math.max(Y(y)+4,last+16);last=yy;ret.append(el('text',{x:W-r+8,y:yy,style:'fill:var(--ink)'},s))})}
  if(hoverN!==null){const n=hoverN;ret.append(el('line',{x1:X(n),x2:X(n),y1:t,y2:H-b,stroke:'var(--ink2)','stroke-dasharray':'2 3'}));
   for(const [y,col] of [[base[n],'var(--s1)'],[rest[n],'var(--s2)']].concat(Math.abs(v)>0.004?[[sped[n],'var(--s1)']]:[]))ret.append(el('circle',{cx:X(n),cy:Y(y),r:4.5,fill:col,stroke:'var(--bg)','stroke-width':2}))}
- $('#reto').textContent=`After 30 filler tokens, in dimension ${dim}: the carrying channels keep ${base[30].toFixed(3)} of their state, the others ${rest[30].toFixed(4)}`+(Math.abs(v)>0.004?`; with the step × ${$('#cmulo').textContent}, the carrying channels keep ${sped[30].toFixed(3)}.`:'.');
+ $('#reto').textContent=`After 30 filler tokens, in dimension ${dim} (median, measured total): the carrying channels keep ${base[30].toFixed(3)} of their earlier state, the others ${rest[30].toFixed(4)}`+(Math.abs(v)>0.004?`; with the step × ${$('#cmulo').textContent}, the carrying channels would keep ${sped[30].toFixed(3)} by decay alone.`:'.');
  const m=$('#meas');
- if(Math.abs(v-1)<0.006)m.innerHTML='<b>Measured in 009, part D (× 5.3 over the filler):</b> the correct capital\'s margin over the other 11 capitals <em>rose</em> by a median 0.54 nat, better in 8 of 12 items. Random 128-channel sets changed it by less than 0.04 nat. The country question rose by 0.50.';
- else if(Math.abs(v+1)<0.006)m.innerHTML='<b>Measured in 009, part D (÷ 5.3 over the filler):</b> the margin <em>fell</em> by a median 0.45 nat, worse in 8 of 12 items. Random sets: under 0.02 nat.';
+ if(Math.abs(v-1)<0.006)m.innerHTML='<b>Measured in 009, part D (× 5.3 over the filler):</b> the correct capital\'s margin over the other 11 capitals <em>rose</em> by a median 0.54 nat, better in 8 of 12 items. Random 128-channel sets changed it by less than 0.04 nat. The country question rose by 0.50. This change scaled both what the filler writes and how fast the state decays; the dashed curve shows only the decay part, so the two do not contradict each other.';
+ else if(Math.abs(v+1)<0.006)m.innerHTML='<b>Measured in 009, part D (÷ 5.3 over the filler):</b> the margin <em>fell</em> by a median 0.45 nat, worse in 8 of 12 items. Random sets: under 0.02 nat. This change shrank both the filler\'s writes and the decay.';
  else if(Math.abs(v)<=0.004)m.innerHTML='<b>Normal step.</b> Move the slider, or choose a measured setting. 009 measured × 5.3 (the step of the rest of the layer) and ÷ 5.3.';
  else m.innerHTML='<b>Not measured at this value.</b> 009 measured only × 5.3 and ÷ 5.3. The dashed curve applies the multiplier to each carrying channel\'s measured rate, as 009 did to the step; 009 also scaled what the filler writes.';
 }

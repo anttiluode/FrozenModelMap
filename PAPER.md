@@ -10,9 +10,9 @@ Between 26 and 29 December 2026 we ran about thirty small causal experiments on 
 
 **In the transformer**, position is never added to the residual stream. Rotary embeddings rotate queries and keys inside each attention score (the cached keys are stored already rotated), and under the perturbations we tested only a few heads are sensitive to that rotation. Six heads out of 448 are enough to rescue induction in Qwen3-1.7B when its clock runs at half speed: they repair 98.5% of the damage, while six random heads repair 0%. The same holds in SmolLM2-1.7B and Pythia-1b. These heads use the clock to find the previous token and write its identity into rotary planes that barely turn. The downstream heads we tested read content: when the past is written on a rescaled clock, 79 of 80 induction heads stay on their target. On ordinary text the clock is used more widely, and how widely depends on the family.
 
-**In the state-space model** the past has to be held, because a recurrent state is all that crosses the gap. We swapped the recurrent state between two prompts in the middle of a 30-token filler. One layer (36 of 48) carries about three quarters of the answer, and 8 layers carry 99%; 8 random layers carry 1%. Inside layer 36 it is in the SSM state, not the convolution buffer. It sits in 128 of 4,096 channels (95% of the layer's effect) and mostly in three of the 16 state dimensions. The code differs from entity to entity. The capital and country questions both read it (a language question gives the same numbers but is inconclusive by the frozen rule). A country described in new words lands in the same channels, and it lands as the same code. Animals partly share the channels (48 of 128 in common), but a preregistered test for animals missed narrowly (0.49 against 0.50). These channels take a step Δ about 5 times smaller than the rest of the layer, and they do so whether or not the text introduced anything to hold. Making them forget about 5 times faster over the filler does not erase the answer: it slightly *raises* the answer's margin (median +0.54 nat). That reverses our preregistered prediction. **So the register is a place in the state, not a gate the model closes to protect it.** How the fact survives faster forgetting is open.
+**In the state-space model** the past has to be held, because a recurrent state is all that crosses the gap. We swapped the recurrent state between two prompts in the middle of a 30-token filler. One layer (36 of 48) carries about three quarters of the answer, and 8 layers carry 99%; 8 random layers carry 1%. Inside layer 36 it is in the SSM state, not the convolution buffer. It sits in 128 of 4,096 channels (95% of the layer's effect) and mostly in three of the 16 state dimensions. The code differs from entity to entity. The capital and country questions both read it (a language question gives the same numbers but is inconclusive by the frozen rule). A country described in new words lands in the same channels: they carry 96% of layer 36's transfer on the capital question (a share of the effect, not an accuracy), and for 10 of 12 new descriptions the nearest original state in these channels is the right country's. Animals partly share the channels (48 of 128 in common), but a preregistered test for animals missed narrowly (0.49 against 0.50). The selected channels take a step Δ about 5 times smaller than the rest of the layer, and they were equally slow for an entity cue and a neutral one. Increasing their step 5.3-fold during the filler did not erase the answer: it *improved* the median capital margin by 0.54 nat, the reverse of our preregistered prediction, and decreasing it lowered the margin by 0.45. **So the slowness is a property of the place, not the mechanism we predicted keeps the fact.** Because the intervention also amplified what the filler writes, the contribution of slow decay remains unresolved.
 
-**Across the two**, the same shape keeps appearing (Figure 1). A few units carry nearly all of an effect and matched random units carry nearly none. Passive measurements tend to miss those units, or to mismeasure them, while interventions find them. The transformer localizes an *operation*, the conversion of position into content. The SSM localizes *storage*: a place in the state. Our first explanation of that storage, a forget gate that closes, failed its causal test. We list the failed predictions (section 7) and state what the method is and is not (section 6).
+**Across the two**, the same shape keeps appearing (Figure 1). A few units carry nearly all of an effect and matched random units carry nearly none. Passive measurements tend to miss those units, or to mismeasure them, while interventions find them. The transformer localizes an *operation*, the conversion of position into content. The SSM localizes *storage*: a place in the state. Our first explanation of that storage, a forget gate that closes to protect it, failed its causal test. We list the failed predictions (section 7) and state what the method is and is not (section 6).
 
 ![Share of an effect carried by a few chosen units versus the same number of random units, in five transformer measurements and two Mamba measurements](figures/1_few_units.png)
 
@@ -161,10 +161,10 @@ Astra's audit of the raw log-odds: the top-128 swap flips the sign in 12/12 held
 
 **New descriptions (1101/009 part A).** The donor prompt describes each country in new words ("croissants and the Louvre" instead of "the Eiffel Tower"), and the recipient is the original prompt.
 - Whole-layer T: 0.71 for the capital question, 0.69 for the country question.
-- The fixed 128 channels: 96% and 95% of that.
+- The fixed 128 channels: 96% and 95% of that whole-layer transfer (shares of the effect, not accuracies).
 - Random 128: 0.06% and 0.5% of the layer.
 
-The state itself agrees. In those channels, the new-clue state's nearest original state is the right country in 10 of 12 cases; random 128-channel subspaces manage 0–4. **The register holds the same code for a country however it was described.**
+The state itself agrees. In those channels, the nearest original state matched the country for 10 of 12 new clues; random 128-channel subspaces manage 0–4, and all 4,096 channels together 7. **The register holds a similar code for a country however it was described.**
 
 **Animals (009 part B).** For "Which animal was it?", layer 36 moves the answer 0.49, just below the preregistered 0.50, so the channel test was not scored. Descriptively:
 - 128 channels ranked on animals carry 0.34, 70% of the layer.
@@ -190,7 +190,8 @@ The carrying channels are slow in two ways. They take a smaller step than the re
 The first draft of this paper read that as "the gate closes on filler, so the fact is kept". 009 tested it twice, and it failed both times.
 
 - **The slowness does not depend on content (009 part C).** Over the identical filler, the carrying channels' step is the same after a country cue as after "My friend told me about the weather": median ratio 1.02 per channel, rechecked from trace_layer36.npz. The channels are slow whatever the text says. Nothing reopens at the question or the answer; the step keeps falling.
-- **The slowness is not needed over 30 tokens (009 part D).** Multiplying their step by 5.3 over the filler gives them the same step as the rest of the layer. The correct capital's margin *rises* by a median 0.54 nat (better in 8 of 12 items, worse in 4). Dividing the step by 5.3 lowers the margin by 0.45. Random 128-channel sets change it by less than 0.04 either way. The preregistered prediction (a drop of at least 0.5 nat) failed in the opposite direction. The limit, stated in advance: the speed-up scales decay and write together, and layers 37–47 are untouched.
+- **A larger step did not erase the answer (009 part D).** Multiplying their step by 5.3 over the filler gives them the same step as the rest of the layer. The correct capital's margin over the other 11 capitals *rises* by a median 0.54 nat (better in 8 of 12 items, worse in 4). Dividing the step by 5.3 lowers it by 0.45. Random 128-channel sets change it by less than 0.04 either way. The preregistered prediction (a drop of at least 0.5 nat) failed in the opposite direction. The limit, stated in advance: in Mamba the step scales both decay and the write (B̄ = Δ B), so this speed-up amplified what the filler writes as well as how fast the state decays, and layers 37–47 are untouched. 009 rejects the damage we predicted from the combined change. It does not rule out a role for slow decay.
+- **The "switching" idea fails too (009, after the fact).** Gemini proposed that carrying channels open on the cue and close on the filler while ordinary slow channels stay flat. The 128 slowest-step channels (chosen on neutral passages, sharing none with the carrying set) switch *more*: their step is 11.6 times larger on the cue than on the filler, against 2.7 for the carrying channels.
 
 **Which rankings find the register, and which miss it?** It depends on what "slow" means, so the criterion has to be named:
 
@@ -204,17 +205,17 @@ The first draft of this paper read that as "the gate closes on filler, so the fa
 
 Rankings by the runtime step or retention miss the register. Rankings by the built-in decay rate A partly find it, at 6–10 times chance. The two percentiles quoted during review fit together. On the step alone, the carrying channels sit at the 26th percentile: smaller than 74% of channels, but far from the extreme. On total retention (A times step, slowest dim) they sit at the 82nd. They are slow mainly through A, especially in dim 7.
 
-**Reading.** The register is a *place* in the state that holds a resolved entity. It is not a gate the model closes to protect what it holds. Slow built-in decay may be why training put the register in these channels. But over 30 tokens it is not what keeps the answer alive.
+**Reading.** The register is a *place* in the state that holds a resolved entity. The model does not close a gate there to protect what it holds: the channels are slow whatever the text says. Slow built-in decay may be why training put the register in these channels. Whether it matters for keeping the answer over 30 tokens is unresolved, because 009's speed-up changed decay and writes together. 010 is planned to separate them.
 
 ### 4.5 Open on the Mamba side
 
-- **How the fact survives 5× faster forgetting.** Three candidates: more state than needed remains; the filler rewrites it; later layers hold a copy. 010 is planned with a forget-only arm, a write-only arm and longer fillers.
+- **Why a 5.3× larger step helps rather than hurts.** Candidates: more state than needed remains; the filler's amplified writes reinforce it; later layers hold a copy. 010 is planned with a forget-only arm, a write-only arm and longer fillers.
 - **Whether the 48 shared channels do the same job** for animals and countries. The overlap count alone does not say (Astra).
 - **How much the filler writes.** A crude measure says the filler writes into these channels on the scale of the state itself, but less than into the rest. Signs cancel in that sum, so it is only an upper bound.
 - **How long the register lasts** beyond 30 tokens.
 - **The forced-choice limit.** The answer was scored as a choice between two candidates; top-1 over the whole vocabulary was not checked.
 
-**A consequence for the feedback-gate idea** (deep-to-shallow feedback onto Δ). In these channels, Δ over the filler does not control whether the fact survives 30 tokens. A gate placed there would be acting on something the answer does not need. Any such design should first find where the step *does* matter: Yarden et al. find it at write time, at the target tokens.
+**A consequence for the feedback-gate idea** (deep-to-shallow feedback onto Δ). Protecting these channels by shrinking their step over the filler is tested and negative so far: a smaller step lowered the answer's margin and a larger one raised it. If anything, 009 points to over-protection rather than under-protection. Any such design should first find where the step helps: Yarden et al. find it at write time, at the target tokens.
 
 ## 5. The two maps side by side
 
@@ -224,7 +225,7 @@ Rankings by the runtime step or retention miss the register. Rankings by the bui
 | what is localized | an **operation**: reading the rotary angle and converting it into content | **storage**: where a fact is held across neutral text |
 | how few | 6 of 448 heads, 27 of 224 kv groups | 1–2 of 48 layers; 128 of 4,096 channels; 3 of 16 state dims |
 | specific to | the task (induction vs text differ; family-dependent) | the entity (channels differ by country); animals partly share them (48/128) |
-| mechanism | fast rotary planes find the previous token; the write lands in non-turning planes | a place in the state; the channels are slow by built-in decay and step, but a 5× faster step over the filler does not erase the fact (how it survives is open) |
+| mechanism | fast rotary planes find the previous token; the write lands in non-turning planes | a place in the state; the channels are slow by built-in decay and step whatever the text says; a 5.3× larger step over the filler raised the answer's margin, a smaller one lowered it (decay and writes changed together; open) |
 | who reads it | the downstream (induction) heads tested, by content; insensitive to the tested clock rescalings | the capital and country questions, from the same channels (language: same numbers, inconclusive) |
 | where memory costs | the number of keys (SurpriseClock); one sink token (005) | untested |
 | found by | rescue and selective slowing | interchange of the recurrent state |
@@ -233,7 +234,7 @@ Rankings by the runtime step or retention miss the register. Rankings by the bui
 Three statements hold for both, on the evidence above.
 1. **Sparse bottlenecks.** In each case a few percent of the units, or less, carry nearly all of the measured effect, and matched random units carry nearly none (Figure 1).
 2. **Interventions find what statistics miss.** The clock channel is where passive identification breaks. The holding channels are invisible to rankings by runtime step or retention, and only partly visible to rankings by built-in decay. And 004's dimensionality measure could not see a held country.
-3. **The bottleneck is where to act.** Windowing the six clock heads improves length extension (3.6). In the SSM it is a warning as much as a pointer. The obvious control in the 128 channels, their step over the filler, turned out not to matter for the answer (009 D). Knowing where something is held does not yet tell you which handle on it works.
+3. **The bottleneck is where to act.** Windowing the six clock heads improves length extension (3.6). In the SSM the obvious lever is tested and negative so far. Gating the 128 channels' step over the filler did not protect the answer: a larger step raised its margin and a smaller one lowered it (009 D). Knowing where something is held does not yet tell you which handle on it works.
 
 The contrast is the more interesting part. In the settings tested: **a transformer turns time into content early and then retrieves. An SSM writes content into a fixed place in its state and reads it there later.** In the transformer the scarce resource is attention over many keys. In the SSM it is presumably room in the state; what protects the register over 30 tokens is not known. That suggests a hybrid design question, untested here: does a hybrid's attention take over exactly the facts its recurrent part cannot hold? Mao and Feng (2026) report that distant recall sits in the attention layers of GDN hybrids.
 
@@ -245,7 +246,7 @@ Partly, and the difference matters.
 - There is a working, reusable protocol. The 1101 lab is a JSON workflow runner with Python nodes, frozen plans, item hashes, receipts and matched nulls.
 - It runs on a 12 GB consumer card and gives exact numbers, not estimates.
 - It found places in two architectures that passive methods missed or mismeasured.
-- It caught its own errors: bfloat16 in 001, the unsolved Qwen items in 004, the crash and rerun in 008.
+- It caught its own errors: bfloat16 in 001, the unsolved Qwen items in 004, the crash and rerun in 008, and in 009 a speed-up hook that did nothing until a check at 50× exposed it.
 
 **What is not yet true.**
 - The techniques are not new (section 2).
@@ -278,6 +279,7 @@ Kept here because they shaped the map as much as the successes did.
 - **MinaSilloinMinaNyt.** No item-specific history was found.
 - **CoolingTheLens P2b.** The per-word stretch was untestable at this sample size.
 - **009, B1.** Layer 36 carries animals at 0.49 against a threshold of 0.50.
+- **009, a hook that did nothing.** The first version of the speed-up hooked a module the library never calls (`dt_proj`). A mechanics check at c = 50 showed no effect, and the hook was replaced by a wrapper on the scan before the run.
 - **009, D1, reversed.** Speeding the carrying channels' step raised the answer's margin. This also overturned the mechanism we had all been using since 008 ("the forget gate closes on filler"), which was descriptive and never preregistered. It stood in the first draft of this paper for half a day.
 
 ## 8. Related work
