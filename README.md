@@ -6,4 +6,4 @@
 - `figures/1_few_units.png`: the common shape. A few units carry the effect, and matched random units carry none.
 - `make_figure.py`: draws it. The values are typed in from the source reports; none is computed.
 
-Status: a local draft, not pushed. Experiment 009 was still running when it was written.
+Status: a local draft, not pushed. Revised after experiment 009 finished: the forget-gate explanation of how Mamba holds the fact did not survive its causal test (PAPER.md section 4.4).
