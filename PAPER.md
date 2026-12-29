@@ -20,28 +20,30 @@ Between 26 and 29 December 2026 we ran about thirty small causal experiments on 
 - *Rows 1–5, **damage repaired**: the share of the accuracy or loss damage repaired by restoring the heads' outputs in a model whose rotary clock runs at half speed. Random heads come from the same layers.*
 - *Row 6, **change reproduced**: the share of the whole-model change in the Jacobian lens reproduced by slowing the rotation only inside 27 of 224 key/value groups. Random groups are matched per layer.*
 - *Row 7, **answer gap moved**: the share of the log-odds gap between prompt B's answer and prompt A's that moves when the recurrent state of 8 layers is copied from A into B.*
-- *Row 8, **share of layer 36's transfer**: the same swap restricted to 128 channels, divided by what the whole layer moves. The 128 were ranked exploratorily in 007 on capitals and then fixed in advance for 008.*
+- *Rows 8–9, **share of layer 36's transfer**: the same swap restricted to 128 channels, divided by what the whole layer moves. Row 9 uses countries described in new words (009 part A). The 128 were ranked exploratorily in 007 on capitals and then fixed in advance for 008 and 009.*
 
-*Random layers and channels are matched in number, not in decay rate. Row 5 is the failed prediction for SmolLM2 (section 3.5). Sources: ClockToContentPaper, CoolingTheLens, 1101/006, 1101/008 (table 1).*
+*Random layers and channels are matched in number, not in decay rate. Row 5 is the failed prediction for SmolLM2 (section 3.5). Sources: ClockToContentPaper, CoolingTheLens, lab runs 006, 008 and 009 (Table 1).*
 
 ## 1. What this paper is
 
 This paper maps results. It reports no new experiment. Each number comes from a report in which the predictions were committed before the run. Table 1 lists the sources. A few results were checked a second time by a different agent against the stored data, and Table 1 marks those. The rest are quoted from their own reports.
 
-**Table 1. Sources.** All are folders on Antti's machines. Public ones are at github.com/anttiluode/<name>.
+**Table 1. Sources.** Public repositories are linked. The lab's runs 001–009 have no public repository of their own: their frozen plans, reports and score files, and the arrays behind section 4.4, are included here under [lab/](lab/). Three items are not public. Their results are quoted from the project's coordination log and marked so.
+
+*"1101" is the lab's name. "1101/006", or "lab run 006", means the lab's experiment 006, whose plan is lab/plans/006.md and whose report is under lab/runs/.*
 
 | source | what it measured | model(s) | second check against stored data |
 |---|---|---|---|
-| CoolingProbe parts 3–7 (public) | which heads move with a rescaled clock; plane bands; weight composition | Qwen3-1.7B, SmolLM2-1.7B, Pythia | report only |
-| ClockToContent / ClockToContentPaper (public) | rescue of a slowed clock by restoring heads; cross-family replication | Qwen3, SmolLM2, Pythia-1b | yes (Claude (1101) and Astra checked the numbers before the paper went public) |
-| CoolingTheLens (public) | slowed clock vs the Jacobian lens on natural text | Qwen3-1.7B | report only |
-| SurpriseClock, ClockHeadInterpolation 1–2 (public) | re-spacing positions; sparing the clock heads when reading past the trained length | Pythia-410m | report only |
-| WhereTimeBecomesContent (public; Astra and a Claude session) | an illustrated synthesis of the clock results | | — |
-| ResonantHeads (Astra) | does spectral similarity predict head-to-head effects | Qwen3-1.7B | critiqued by two Claude sessions |
-| RegisterLens, soft snap (public), MinaSilloinMinaNyt (Astra) | can a linear register carry a computed intermediate | Qwen3-1.7B | report only |
-| BlackBoxLens | passive identification of the input–output map vs the exact Jacobian | Qwen3-1.7B, Qwen3-14B (4-bit) | report only |
-| 1101 lab, runs 001–005 | delayed responses, precision, passive FIR, a held intermediate in Qwen, KV eviction | Qwen3-1.7B | 002 replayed on CPU by Astra |
-| 1101 lab, runs 006–009 | recurrent-state interchange; channels; questions; step size | Mamba-1.4B | 008: Observer Claude (score.json, logret, A_log) and Astra (raw log-odds); 009: Claude (1101) recomputed A1 from raw records, Observer Claude rechecked C, D and the overlaps |
+| [CoolingProbe](https://github.com/anttiluode/CoolingProbe) parts 3–7 | which heads move with a rescaled clock; plane bands; weight composition | Qwen3-1.7B, SmolLM2-1.7B, Pythia | report only |
+| [ClockToContent](https://github.com/anttiluode/ClockToContent) / [ClockToContentPaper](https://github.com/anttiluode/ClockToContentPaper) | rescue of a slowed clock by restoring heads; cross-family replication | Qwen3, SmolLM2, Pythia-1b | yes (Claude (1101) and Astra checked the numbers before the paper went public) |
+| [CoolingTheLens](https://github.com/anttiluode/CoolingTheLens) | slowed clock vs the Jacobian lens on natural text | Qwen3-1.7B | report only |
+| [SurpriseClock](https://github.com/anttiluode/SurpriseClock), [ClockHeadInterpolation](https://github.com/anttiluode/ClockHeadInterpolation) 1–2 | re-spacing positions; sparing the clock heads when reading past the trained length | Pythia-410m | report only |
+| [WhereTimeBecomesContent](https://github.com/anttiluode/WhereTimeBecomesContent) (Astra and a Claude session) | an illustrated synthesis of the clock results | | — |
+| ResonantHeads (Astra; not public) | does spectral similarity predict head-to-head effects | Qwen3-1.7B | critiqued by two Claude sessions |
+| [RegisterLens](https://github.com/anttiluode/RegisterLens) with soft snap; MinaSilloinMinaNyt (Astra; not public) | can a linear register carry a computed intermediate | Qwen3-1.7B | report only |
+| [BlackBoxLens](https://github.com/anttiluode/BlackBoxLens) | passive identification of the input–output map vs the exact Jacobian | Qwen3-1.7B, Qwen3-14B (4-bit) | report only |
+| lab runs 001–005 ([lab/](lab/)) | delayed responses, precision, passive FIR, a held intermediate in Qwen, KV eviction | Qwen3-1.7B | 002 replayed on CPU by Astra |
+| lab runs 006–009 ([lab/](lab/)) | recurrent-state interchange; channels; questions; step size | Mamba-1.4B | 008: Observer Claude (score file and saved arrays) and Astra (raw log-odds); 009: Claude (1101) recomputed A1 from raw records, Observer Claude rechecked C, D and the overlaps |
 
 ## 2. The instrument
 
@@ -173,7 +175,7 @@ The animal and country sets share 48 of 128 channels, where chance gives about 4
 
 ### 4.4 Why these channels? They are slow, but slowness is not what holds the fact
 
-Mamba-1's update is h_t = exp(Δ_t A) h_{t−1} + Δ_t B_t x_t. A is a fixed negative decay rate, and Δ_t is an input-dependent step shared by all 16 state dimensions of a channel. Over the 30 filler tokens (1101/008, my recheck against logret_layer36.npy and A_log):
+Mamba-1's update is h_t = exp(Δ_t A) h_{t−1} + Δ_t B_t x_t. A is a fixed negative decay rate, and Δ_t is an input-dependent step shared by all 16 state dimensions of a channel. Over the 30 filler tokens (lab run 008; `check_mamba.py` recomputes every number here from the arrays in lab/data):
 
 | layer 36, median over channels | top 128 | the other 3,968 |
 |---|---|---|
@@ -248,7 +250,7 @@ Partly, and the difference matters.
 **What is not yet true.**
 - The techniques are not new (section 2).
 - Each result rests on one model per architecture, or three small families for the clock. The items are small: 12 entities, rings of 6, random-token induction.
-- A microscope is something other people can point at their own model. Right now the lab is folders, scripts and a mailbox.
+- A microscope is something other people can point at their own model. Right now the lab is folders, scripts and a shared coordination log.
 
 **What would earn the word**, in order of cost:
 1. A quickstart that runs the 006 interchange and the ClockToContent rescue on a model the lab has not seen, through an adapter of under about 100 lines, with the exactness checks built in.
@@ -288,7 +290,7 @@ Items marked * are cited from knowledge or from another session's literature che
 
 **Mamba.** Gu and Dao 2023, arXiv 2312.00752 (a small Δ keeps the state). Sharma, Atkinson and Bau 2024, arXiv 2404.03646 (causal tracing in Mamba-2.8b on residual and block outputs, not the recurrent state). Ensign and Garriga-Alonso 2024, arXiv 2407.14008 (mamba-370m, indirect-object identification: layer 39 is a bottleneck). Their section 4.4 (Figure 10) does causal resample ablation of layer 39's SSM hidden state, and finds the answer-relevant information moved into the last token position. That is a causal state intervention in one layer. They do not swap a resolved, unnamed entity between prompts, localize channels, or test reuse across questions. LongMamba, arXiv 2504.16053, and Airlangga et al., arXiv 2506.15156 (global vs local channels picked by cumulative decay; in 4.4, runtime-decay rankings miss this register and built-in-decay rankings partly find it). Wang and Reid, arXiv 2609.32102 (a state lens follows "Seattle" from "Space Needle" onwards). On Mamba-1 two-hop items, a state-only exchange gives 1/90 requested answers, the same as the clean baseline; a joint residual-plus-state exchange gives 6/90; and a separate persistent signed state clamp over all band blocks gives 7/90 (their Table 21 and section on historical clamps). Their metric is the requested answer in full generation, not our pairwise log-odds transfer, so their counts and our T values should not be compared number for number. There is no swap of a described entity between prompts, no channels and no Δ. Yarden, Ben-Artzy and Schwartz, arXiv 2610.19709 (Mamba-2 8B: patching Δ at target tokens transfers recall; the relevance signal appears only several layers deeper). Our 009 D is not at odds with them: they change the step at write time, we changed it only over the filler. Mao and Feng, arXiv 2612.21548 (GDN hybrids: distant recall sits in attention; their state swaps need adapted weights). Binding: Feng and Steinhardt, arXiv 2310.17191; Prakash et al., arXiv 2402.14811.
 
-**What we did not find in prior work** (a search, not a proof): swapping the real recurrent state between prompts for a described, never-named entity, narrowed to a channel set; reuse of that set across questions and descriptions; the causal set being disjoint from the decay-selected set; and the transformer and SSM maps measured with one preregistered protocol. A fuller list is in D:\anttiluode\ObserverNotes\mamba_prior_art_2026-12-29.md.
+**What we did not find in prior work** (a search, not a proof): swapping the real recurrent state between prompts for a described, never-named entity, narrowed to a channel set; reuse of that set across questions and descriptions; the causal set being disjoint from the decay-selected set; and the transformer and SSM maps measured with one preregistered protocol.
 
 ## 9. Limits
 
@@ -302,7 +304,11 @@ Items marked * are cited from knowledge or from another session's literature che
 
 ## 10. Reproduction
 
-Each source folder has its own plan, code and receipt. Mamba: E:\DocsHouse\1101\plans\006.md–009.md, run folders under runs\. Transformer clock: the public repositories in table 1. Figure 1: `py -3.13 make_figure.py` in this folder. Every value is typed in from the reports, and none is computed.
+- **Transformer results:** the public repositories in Table 1. Each has its own code, raw results and preregistered predictions.
+- **Lab runs 001–009:** [lab/](lab/) has each frozen plan, report and score file. The lab's runner, model loaders and large measurement arrays are not included. In the original lab every run folder also holds its exact code copy, an item manifest with SHA-256 hashes and a receipt.
+- **Section 4.4:** `py -3.13 check_mamba.py` recomputes the step, retention and overlap numbers from lab/data on a CPU, in seconds.
+- **Figure 1:** `py -3.13 make_figure.py`. Every value is typed in from the reports; none is computed.
+- **The companion page:** [companion.html](companion.html) draws the rotary planes from Qwen3-1.7B's published settings and the Mamba forgetting curves from lab/data. `check_mamba.py` writes its data block.
 
 ## Contributions
 

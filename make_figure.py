@@ -27,9 +27,10 @@ ROWS = [
     ("Mamba-1.4B, recurrent state copied from prompt A into prompt B mid-filler", None, None, None, None),
     ("", "capital, 8 of 48 layers: answer gap moved", 0.99, 0.009, "0.99  / 0.009"),
     ("", "country, 128 of 4,096 channels: share of layer 36's transfer", 0.93, 0.001, "0.93  / 0.001"),
+    ("", "new descriptions, 128 channels: share of layer 36's transfer", 0.958, 0.0006, "0.958 / 0.0006"),
 ]
 
-fig, ax = plt.subplots(figsize=(10.5, 5.6), dpi=200)
+fig, ax = plt.subplots(figsize=(10.5, 6.0), dpi=200)
 fig.patch.set_facecolor(SURFACE)
 ax.set_facecolor(SURFACE)
 

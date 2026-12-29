@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frozen model map</title>
+<meta name="claude:search" content="An illustrated companion to a research paper on how a frozen transformer (Qwen3-1.7B) and a frozen state-space model (Mamba-1.4B) handle information over time. Readers move sliders to see the rotary clock function and Mamba's state update and forgetting curve with measured values, and compare a few chosen units against random ones. Deep navy explainer with charts, formulas, a glossary and links to the experiment records.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--panel:#0f2f52;--ink:#ffffff;--ink2:#b9c8dc;--line:rgba(255,255,255,.16);--sky:#8fd3ff;--pink:#ff5c8a;--s1:#3fa1ee;--s2:#ee4f7d;--s3:#c99400}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Hanken Grotesk",system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+a{color:var(--sky)}a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+img{max-width:100%}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band>*{max-width:1240px;margin-inline:auto}
+.alt{background:var(--panel)}
+.note{background:#06182c;color:var(--ink2);font-size:14px;padding-block:10px}
+h1{font-weight:300;font-size:clamp(34px,5.4vw,56px);line-height:1.05;margin:0 0 18px;letter-spacing:-.01em}
+h2{font-weight:300;font-size:clamp(28px,3.6vw,40px);line-height:1.1;margin:0 0 14px}
+h3{font-size:18px;font-weight:600;margin:26px 0 8px}
+p{margin:0 0 14px;max-width:70ch}
+.lead{font-size:clamp(18px,2vw,21px);color:var(--ink);max-width:62ch}
+.muted{color:var(--ink2)}
+.small{font-size:14px;color:var(--ink2)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.duo svg{display:block;width:100%;height:auto}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.figs{display:flex;flex-wrap:wrap;gap:22px 36px;margin-top:22px}
+.figs div{display:flex;flex-direction:column}
+.figs b{font-weight:300;font-size:clamp(30px,3.6vw,42px);line-height:1;color:var(--sky)}
+.figs span{font-size:14px;color:var(--ink2);margin-top:6px;max-width:22ch}
+.scroll{display:flex;gap:8px 18px;overflow-x:auto;padding-block:12px;font-size:15px;white-space:nowrap}
+.scroll a{flex:none;text-decoration:none;color:var(--ink2)}.scroll a:hover{color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.f{display:block;font-size:clamp(18px,2.1vw,23px);margin:14px 0 16px;padding:14px 18px;background:rgba(255,255,255,.05);border-left:3px solid var(--pink);overflow-x:auto;font-style:normal;line-height:2}.f>span:not(.frac){white-space:nowrap;margin-right:.9em}
+.f i{font-family:Georgia,"Times New Roman",serif}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.frac>span:first-child{border-bottom:1px solid var(--ink);padding:0 4px 2px}.frac>span:last-child{padding:2px 4px 0}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.steps div{background:rgba(255,255,255,.06);padding:14px 16px;border-radius:6px}
+.steps b{display:block;color:var(--sky);font-weight:600;margin-bottom:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:12px 0}
+.ctl label{display:flex;flex-direction:column;font-size:14px;color:var(--ink2);gap:4px;flex:1 1 220px}
+.ctl output{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--s1);margin:0}
+button{font:inherit;font-size:15px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--s1);border-color:var(--s1);color:#04121f;font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+svg.chart{display:block;width:100%;overflow:visible}
+svg text{fill:var(--ink2);font:13px "Hanken Grotesk",system-ui,sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--ink);margin:8px 0}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:12px;height:12px;border-radius:50%;display:inline-block}
+.ln{width:22px;height:0;border-top:2px solid;display:inline-block}
+.readout{font-size:15px;margin:10px 0;color:var(--ink)}
+.measured{margin:12px 0;padding:12px 16px;border-radius:6px;background:rgba(255,92,138,.12);border:1px solid rgba(255,92,138,.45);max-width:70ch}
+.measured b{color:var(--pink)}
+.dg{font-size:15px;font-weight:600;color:var(--ink2);margin:22px 0 4px}
+.dr{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,2fr) 8.5em;gap:6px 18px;align-items:center;padding-block:7px}
+.dl{display:flex;flex-direction:column;font-size:15px;line-height:1.3}
+.dw{font-size:13px;color:var(--ink2)}
+.dt{position:relative;height:30px;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:25% 100%;border-right:1px solid var(--line)}
+.dc{position:absolute;top:50%;height:2px;margin-top:-1px;background:rgba(255,255,255,.35)}
+.dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid var(--bg);cursor:default}
+.dot::after{content:"";position:absolute;inset:-10px}
+.dot.s1{background:var(--s1)}.dot.s2{background:var(--s2)}
+.dv{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+.axis{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,2fr) 8.5em;gap:6px 18px;font-size:13px;color:var(--ink2)}
+.ticks{position:relative;height:18px}.ticks span{position:absolute;transform:translateX(-50%)}
+.bars div{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px;padding-block:5px}
+.bars i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--s1)}
+.bars .track{position:relative;height:14px}
+.bars .chance{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--pink)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{color:var(--ink2);font-weight:600}
+.tw{overflow-x:auto}
+details{margin-top:14px}summary{cursor:pointer;color:var(--sky);min-height:44px;display:flex;align-items:center}
+.fail{columns:2 320px;column-gap:40px;padding-left:18px}.fail li{break-inside:avoid;margin-bottom:10px}
+dl{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);gap:8px 24px;margin:0}
+dt{font-weight:600;color:var(--sky)}dd{margin:0;color:var(--ink)}
+.src{columns:2 300px;column-gap:40px;padding-left:18px}.src li{break-inside:avoid;margin-bottom:8px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#04121f;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:14px;line-height:1.4;max-width:300px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+footer{font-size:14px;color:var(--ink2)}
+@media(max-width:860px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.duo{grid-template-columns:minmax(0,1fr);max-width:420px}.steps{grid-template-columns:minmax(0,1fr)}.dr,.axis{grid-template-columns:minmax(0,1fr) 7.5em}.dl{grid-column:1/-1}.axis>span:first-child{display:none}dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:8px}.bars div{grid-template-columns:minmax(0,1fr) 3em}.bars .track{grid-column:1/-1;grid-row:2}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<div class="band note"><div>Draft of 29 December 2026, revised the same day after the last experiment. Not peer reviewed. This page accompanies <a href="PAPER.md">PAPER.md</a>, which has every number with its source.</div></div>
+
+<header class="band">
+ <div class="hero">
+  <div>
+   <h1>Where two frozen language models keep things</h1>
+   <p class="lead">A transformer reads time in a handful of heads and turns it into content. A state-space model holds a fact in a handful of channels of its state. In both, a few units carry almost all of the effect, and they show up when you intervene, not when you only watch.</p>
+   <div class="figs">
+    <div><b>6 of 448</b><span>heads rescue a slowed clock in Qwen3-1.7B (98.5% repaired)</span></div>
+    <div><b>128 of 4,096</b><span>channels of one Mamba layer carry 95% of that layer's effect</span></div>
+    <div><b>~30</b><span>preregistered experiments, frozen weights, one 12 GB GPU</span></div>
+   </div>
+  </div>
+  <div class="duo">
+  <svg viewBox="0 0 308 430" role="img" aria-label="A transformer: one clock head looks one token back and passes that token on as content to an induction head.">
+   <defs>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16406b"/><stop offset="1" stop-color="#0c2a49"/></linearGradient>
+    <linearGradient id="gsX" gradientUnits="userSpaceOnUse" x1="378" y1="0" x2="600" y2="0"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#3fa1ee"/></linearGradient>
+   </defs>
+
+   <rect x="4" y="8" width="300" height="414" rx="14" fill="url(#gl)"/>
+   <text x="24" y="40" style="fill:#fff;font-size:17px;font-weight:600">Transformer</text>
+   <text x="24" y="60" style="font-size:13px">time is read, then becomes content</text>
+   <g fill="#245585">
+    <circle cx="60" cy="140" r="13"/><circle cx="110" cy="140" r="13"/><circle cx="160" cy="140" r="13"/><circle cx="210" cy="140" r="13"/><circle cx="260" cy="140" r="13"/>
+    <circle cx="60" cy="240" r="13"/><circle cx="160" cy="240" r="13"/><circle cx="210" cy="240" r="13"/><circle cx="260" cy="240" r="13"/>
+   </g>
+   <circle cx="110" cy="240" r="15" fill="#ee4f7d"/>
+   <circle cx="110" cy="240" r="7" fill="none" stroke="#fff" stroke-width="1.6"/><line x1="110" y1="240" x2="115" y2="235" stroke="#fff" stroke-width="1.6"/>
+   <circle cx="210" cy="140" r="15" fill="#fff"/>
+   <text x="134" y="273" style="font-size:12px">clock head:</text>
+   <text x="134" y="288" style="font-size:12px">finds the token before</text>
+   <text x="150" y="104" style="font-size:12px">induction head:</text>
+   <text x="150" y="119" style="font-size:12px">matches on content</text>
+   <g>
+    <rect x="34" y="350" width="34" height="34" rx="5" fill="#2b6399"/><rect x="74" y="350" width="34" height="34" rx="5" fill="#2b6399"/><rect x="114" y="350" width="34" height="34" rx="5" fill="#8fd3ff"/><rect x="154" y="350" width="34" height="34" rx="5" fill="#2b6399"/><rect x="194" y="350" width="34" height="34" rx="5" fill="#2b6399"/><rect x="234" y="350" width="34" height="34" rx="5" fill="#2b6399"/>
+    <rect x="34" y="384" width="234" height="5" rx="2" fill="#061a2f" opacity=".6"/>
+   </g>
+   <path d="M150 350 C150 318 112 300 110 258" fill="none" stroke="#ee4f7d" stroke-width="2.5"/>
+   <path d="M131 350 C125 320 118 300 112 258" fill="none" stroke="#ee4f7d" stroke-width="1" opacity=".5"/>
+   <path d="M122 232 C150 200 190 175 204 156" fill="none" stroke="#8fd3ff" stroke-width="2.5" stroke-dasharray="1 0"/>
+   <polygon points="204,156 196,160 203,165" fill="#8fd3ff"/>
+   <text x="34" y="406" style="font-size:12px">tokens; the cache keeps all of them</text>
+  </svg>
+  <svg viewBox="332 0 308 430" role="img" aria-label="Mamba: a few bright channels of the recurrent state carry a country from the cue, across thirty filler tokens, to the question.">
+   <defs>
+    <linearGradient id="gl2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16406b"/><stop offset="1" stop-color="#0c2a49"/></linearGradient>
+    <linearGradient id="gs2" gradientUnits="userSpaceOnUse" x1="378" y1="0" x2="600" y2="0"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#3fa1ee"/></linearGradient>
+   </defs>
+   <rect x="336" y="8" width="300" height="414" rx="14" fill="url(#gl2)"/>
+   <text x="356" y="40" style="fill:#fff;font-size:17px;font-weight:600">Mamba</text>
+   <text x="356" y="60" style="font-size:13px">a fact is held in a place in the state</text>
+   <g>
+    <rect x="356" y="90" width="44" height="30" rx="5" fill="#8fd3ff"/>
+    <rect x="404" y="90" width="18" height="30" rx="4" fill="#2b6399"/><rect x="425" y="90" width="18" height="30" rx="4" fill="#2b6399"/><rect x="446" y="90" width="18" height="30" rx="4" fill="#2b6399"/><rect x="467" y="90" width="18" height="30" rx="4" fill="#2b6399"/><rect x="488" y="90" width="18" height="30" rx="4" fill="#2b6399"/><rect x="509" y="90" width="18" height="30" rx="4" fill="#2b6399"/><rect x="530" y="90" width="18" height="30" rx="4" fill="#2b6399"/>
+    <rect x="556" y="90" width="60" height="30" rx="5" fill="#fff"/>
+   </g>
+   <text x="356" y="140" style="font-size:12px">cue</text><text x="440" y="140" style="font-size:12px">30 filler tokens</text><text x="566" y="140" style="font-size:12px">question</text>
+   <g stroke="#3a6a99" stroke-width="2">
+    <line x1="356" y1="170" x2="616" y2="170"/><line x1="356" y1="182" x2="616" y2="182"/><line x1="356" y1="194" x2="616" y2="194"/><line x1="356" y1="230" x2="616" y2="230"/><line x1="356" y1="242" x2="616" y2="242"/><line x1="356" y1="254" x2="616" y2="254"/><line x1="356" y1="266" x2="616" y2="266"/><line x1="356" y1="302" x2="616" y2="302"/><line x1="356" y1="314" x2="616" y2="314"/><line x1="356" y1="326" x2="616" y2="326"/>
+   </g>
+   <g stroke="url(#gs2)" stroke-width="5" stroke-linecap="round">
+    <line x1="378" y1="206" x2="600" y2="206"/><line x1="378" y1="218" x2="600" y2="218"/><line x1="378" y1="290" x2="600" y2="290"/>
+   </g>
+   <line x1="478" y1="160" x2="478" y2="338" stroke="#ff5c8a" stroke-width="2" stroke-dasharray="5 4"/>
+   <text x="484" y="352" style="fill:#ff5c8a;font-size:12px">swap the state here</text>
+   <text x="356" y="384" style="font-size:12px">bright: 128 of 4,096 channels in layer 36</text>
+   <text x="356" y="400" style="font-size:12px">carry the country to the question</text>
+    </svg>
+  </div>
+ </div>
+</header>
+
+<nav class="band alt" style="padding-block:4px" aria-label="Sections"><div class="scroll">
+ <a href="#shape">The shared shape</a><a href="#method">Two functions we measure with</a><a href="#clock">The rotary clock</a><a href="#mamba">Mamba's update</a><a href="#side">Side by side</a><a href="#fail">What failed</a><a href="#scope">A causal microscope?</a><a href="#words">Glossary</a><a href="#sources">Sources</a>
+</div></nav>
+
+<section class="band" id="shape">
+ <div>
+  <h2>A few units carry the effect; the same number of random units carry none</h2>
+  <p>Each row is one preregistered measurement. Blue is the set the method picked, pink the same number of random units (median of several draws). Hover a dot for its source. What each row is a share <em>of</em> is named under its label.</p>
+  <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>the few units the method picked</span><span><i class="sw" style="background:var(--s2)"></i>random units, same number</span></div>
+  <div id="dumb"></div>
+  <div class="axis"><span></span><div class="ticks"><span style="left:0">0</span><span style="left:25%">0.25</span><span style="left:50%">0.5</span><span style="left:75%">0.75</span><span style="left:100%">1</span></div><span>chosen / random</span></div>
+  <details><summary>Show as a table</summary><div class="tw"><table id="dumbtab"><thead><tr><th>measurement</th><th>share of</th><th>chosen</th><th>random</th><th>source</th></tr></thead><tbody></tbody></table></div></details>
+ </div>
+</section>
+
+<section class="band alt" id="method">
+ <div>
+  <h2>Two functions we measure with</h2>
+  <p>Nothing is trained or fitted. We break or copy something inside the model and measure how far an answer moves. Two ratios carry most of the results.</p>
+  <div class="two">
+   <div>
+    <h3>Repair: how much a few restored parts give back</h3>
+    <span class="f">repair = <span class="frac"><span>score<sub>restored</sub> − score<sub>broken</sub></span><span>score<sub>normal</sub> − score<sub>broken</sub></span></span></span>
+    <p>Slow the rotary clock of the whole model, then give back the outputs of chosen heads from a normal run. In Qwen3-1.7B, induction accuracy falls from 96.9% to 14.7%. Restoring six previous-token heads brings it back to 95.7%, so repair = (95.7 − 14.7) / (96.9 − 14.7) = 0.985.</p>
+    <div class="bars" aria-label="Induction accuracy: normal 96.9%, slowed 14.7%, slowed with six heads restored 95.7%">
+     <div><span>normal</span><span class="track"><i style="width:96.9%;background:#fff"></i></span><span>96.9%</span></div>
+     <div><span>clock at half speed</span><span class="track"><i style="width:14.7%;background:var(--s2)"></i></span><span>14.7%</span></div>
+     <div><span>half speed, 6 heads restored</span><span class="track"><i style="width:95.7%"></i></span><span>95.7%</span></div>
+    </div>
+   </div>
+   <div>
+    <h3>Transfer: how far a copied state moves the answer</h3>
+    <span class="f"><i>T</i> = <span class="frac"><span>LD<sub>swapped</sub> − LD<sub>B</sub></span><span>LD<sub>A</sub> − LD<sub>B</sub></span></span></span>
+    <p>Prompt A describes one country, prompt B another, without naming either. Both continue through the same neutral filler. At filler token 15 we copy part of A's recurrent state into B and let B run on. LD is the log-odds between A's answer and B's answer. <i>T</i> = 0 means nothing moved; <i>T</i> = 1 means B now answers like A.</p>
+    <div class="steps">
+     <div><b>Prompt A</b>"famous for the Eiffel Tower" … filler …</div>
+     <div><b>Copy at token 15</b>layer 36, or only 128 of its channels</div>
+     <div><b>Prompt B continues</b>… "Which country was it?"</div>
+    </div>
+   </div>
+  </div>
+  <p class="small">Every localization is compared against random sets of the same size. Everything runs in float32: in the lab's first run, bfloat16 rounding errors were up to 2.9 times the size of the delayed responses being measured.</p>
+ </div>
+</section>
+
+<section class="band" id="clock">
+ <div>
+  <h2>The rotary clock: a few heads read it, then pass on content</h2>
+  <p>A rotary transformer never adds position to its hidden state. Each query and key is split into 64 two-dimensional planes, and each plane is turned by an angle proportional to the token's position. The cached keys are stored already turned. The attention score between token <i>m</i> and token <i>n</i> is:</p>
+  <span class="f"><span>score(<i>m</i>, <i>n</i>) = Σ<sub><i>j</i></sub> Re[ <i>q<sub>j</sub></i> <i>k̄<sub>j</sub></i> e<sup><i>i s θ<sub>j</sub></i> (<i>m</i> − <i>n</i>)</sup> ],</span> <span><i>θ<sub>j</sub></i> = (10<sup>6</sup>)<sup>−2<i>j</i>/128</sup>,&nbsp; <i>j</i> = 0 … 63</span></span>
+  <p>Those are Qwen3-1.7B's settings (rotary base 10<sup>6</sup>, head size 128). <i>s</i> is the clock speed: our experiments set <i>s</i> = 0.5 everywhere, or only inside chosen heads. Here <i>q<sub>j</sub></i> and <i>k<sub>j</sub></i> are plane <i>j</i> of the query and the key, written as complex numbers. Plane <i>j</i> makes one full turn every 2π / (<i>s θ<sub>j</sub></i>) tokens. Whether a plane works as a clock depends on how that turn compares with the length of the context. Move the sliders:</p>
+  <div class="ctl">
+   <label for="ctx">context length: <output id="ctxo"></output></label>
+   <input type="range" id="ctx" min="4" max="15" step="0.05" value="10" aria-label="context length, log scale">
+  </div>
+  <div class="ctl">
+   <label for="spd">clock speed s: <output id="spdo"></output></label>
+   <input type="range" id="spd" min="-2" max="1" step="0.05" value="0" aria-label="clock speed, log scale">
+  </div>
+  <div class="btns" role="group" aria-label="Presets">
+   <button type="button" id="p1">Induction test: 100 tokens, half speed</button>
+   <button type="button" id="p2">Long text: 1,024 tokens, normal speed</button>
+  </div>
+  <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>clock: turns within the context</span><span><i class="sw" style="background:var(--s3)"></i>floor: turns 1–16× slower than the context</span><span><i class="sw" style="background:var(--s2)"></i>content: slower than 16× the context</span></div>
+  <svg class="chart" id="rope" height="150" aria-label="The 64 rotary planes of Qwen3-1.7B placed by wavelength on a log scale, coloured by band"></svg>
+  <p class="readout" id="ropeo"></p>
+  <p class="small">The three bands come from CoolingProbe part 6, which froze planes band by band in Qwen3-1.7B and SmolLM2-1.7B. Freezing the content band changed local heads' attention by only 0.02–0.04 (total variation) in 3 of 4 cases. The 16× boundary was chosen after that run, and the prediction written beforehand ("slower than the context = content") was off by about 16×.</p>
+
+  <h3>What the experiments found</h3>
+  <div class="steps">
+   <div><b>1. A clock head finds the token before</b>using the fast planes. Six such heads out of 448 repair 98.5% of the damage from a half-speed clock; six random heads repair 0%. The same holds in SmolLM2-1.7B (94.7%) and Pythia-1b (96.3%).</div>
+   <div><b>2. It writes that token's identity into planes that barely turn</b>In the weights, previous-token heads write into induction keys' slow planes more than other heads do (median ratio 1.20 against 1.00).</div>
+   <div><b>3. The heads downstream read content</b>When the past is written on a rescaled clock, 79 of 80 induction heads stay on target. Slowing only the induction heads' own rotation costs nothing.</div>
+  </div>
+  <p>On ordinary text the clock is used more widely, and how widely depends on the model: six heads repair 81% of the text loss in Qwen3 but only 38% in SmolLM2. When reading past the trained length, the clock heads are the bottleneck. In Pythia-410m, giving them their true rotation inside a short window, while squeezing every other head, cut the loss of plain position interpolation by 26–38% on 9 of 9 texts.</p>
+ </div>
+</section>
+
+<section class="band alt" id="mamba">
+ <div>
+  <h2>Mamba's update: the fact sits in a place, not behind a closed gate</h2>
+  <p>Mamba-1.4B has 48 layers. Each holds a recurrent state of 4,096 channels × 16 state dimensions, updated at every token:</p>
+  <span class="f"><span><i>h<sub>t</sub></i> = e<sup><i>Δ<sub>t</sub> A</i></sup> <i>h</i><sub><i>t</i>−1</sub> + <i>Δ<sub>t</sub> B<sub>t</sub> x<sub>t</sub></i></span> <span>so after <i>n</i> quiet tokens a channel keeps e<sup><i>A Δ n</i></sup></span></span>
+  <p><i>A</i> is a built-in decay rate, fixed after training and negative. <i>Δ<sub>t</sub></i> is a step that depends on the input and is shared by a channel's 16 dimensions: a small step means slow forgetting. Swapping states showed where a described country is held:</p>
+  <ul>
+   <li>8 of 48 layers move the answer 99% of the way (8 random layers: 1%). Layer 36 alone moves it 73%, flat across the whole 30-token filler.</li>
+   <li>The fact is in the SSM state, not the convolution buffer. 128 of the layer's 4,096 channels carry 95% of the layer's effect, mostly in state dimensions 5, 14 and 7.</li>
+   <li>The same channels answer "Which country was it?". A country described in new words lands in them too (96%), and as the same code: the nearest stored state is the right country in 10 of 12 cases.</li>
+   <li>Animals partly share the channels (48 of 128 in common, chance about 4), but more weakly. Layer 36 moves an animal answer 49%, just under the preregistered 50%.</li>
+  </ul>
+  <p>These 128 channels forget slowly, so the natural guess was that the model closes their gate to protect what they hold. The curves below are the measured forgetting of layer 36 over the filler: the median over channels of 008's per-channel retention. Drag the speed-up to see what experiment 009 did to the carrying channels.</p>
+  <div class="ctl">
+   <div class="btns" role="group" aria-label="State dimension">
+    <button type="button" data-dim="5" aria-pressed="false">dimension 5</button><button type="button" data-dim="7" aria-pressed="true">dimension 7</button><button type="button" data-dim="14" aria-pressed="false">dimension 14</button>
+   </div>
+   <label for="cmul">step of the 128 carrying channels × <output id="cmulo"></output></label>
+   <input type="range" id="cmul" min="-1" max="1" step="0.01" value="0" aria-label="step multiplier for the carrying channels, log scale">
+  </div>
+  <div class="btns" role="group" aria-label="Measured settings"><button type="button" id="c0">÷ 5.3 (measured)</button><button type="button" id="c1">× 1</button><button type="button" id="c2">× 5.3 (measured)</button></div>
+  <div class="legend"><span><i class="ln" style="border-color:var(--s1)"></i>carrying 128, normal step</span><span><i class="ln" style="border-color:var(--s1);border-top-style:dashed"></i>carrying 128, step × multiplier</span><span><i class="ln" style="border-color:var(--s2)"></i>the other 3,968 channels</span></div>
+  <svg class="chart" id="ret" height="300" aria-label="Fraction of the state kept over 30 filler tokens, carrying channels versus the rest"></svg>
+  <p class="readout" id="reto"></p>
+  <div class="measured" id="meas"></div>
+  <p>Two results from 009 retire the gate story. First, the carrying channels take the same small step whether or not the text introduced a country (ratio 1.02 over the identical filler): they are slow whatever the text says. Second, giving them the rest of the layer's step over the filler did not erase the answer. It slightly raised the correct answer's margin, and slowing them lowered it. Random channels did nothing either way. That speed-up also changed how much the filler writes, and it touched one layer only, so how the fact survives is still open.</p>
+
+  <h3>Which ways of ranking "slow" channels find the register</h3>
+  <p>Rank layer 36's channels by slowness and count how many of the 128 slowest are carrying channels. Chance is about 4 (dashed line).</p>
+  <div class="bars" id="ovl"></div>
+  <p class="small">The runtime step and retention miss the register; the built-in decay rate <i>A</i> partly finds it. All six counts are recomputed by check_mamba.py from the arrays in lab/data.</p>
+ </div>
+</section>
+
+<section class="band" id="side">
+ <div>
+  <h2>Side by side: one localizes an operation, the other storage</h2>
+  <div class="tw"><table class="stack">
+   <thead><tr><th></th><th>Transformer (Qwen3-1.7B)</th><th>Mamba-1.4B</th></tr></thead>
+   <tbody>
+    <tr><td>What must cross time</td><td>Nothing has to be carried: the cache keeps every token, its keys already rotated</td><td>Everything: only the recurrent state crosses</td></tr>
+    <tr><td>What is localized</td><td>An operation: reading the rotary angle and turning it into content</td><td>Storage: where a fact is held across neutral text</td></tr>
+    <tr><td>How few</td><td>6 of 448 heads; 27 of 224 key/value groups</td><td>1–2 of 48 layers; 128 of 4,096 channels; 3 of 16 dimensions</td></tr>
+    <tr><td>Specific to</td><td>The task and the model family</td><td>The entity; animals partly share the channels</td></tr>
+    <tr><td>Found by</td><td>Restoring heads; slowing chosen groups</td><td>Swapping the recurrent state between prompts</td></tr>
+    <tr><td>Missed by</td><td>Passive identification of the "token before" channel</td><td>Ranking channels by runtime step or retention</td></tr>
+   </tbody>
+  </table></div>
+  <p style="margin-top:18px">In the settings tested, a transformer turns time into content early and then retrieves. An SSM writes content into a fixed place in its state and reads it there later.</p>
+ </div>
+</section>
+
+<section class="band alt" id="fail">
+ <div>
+  <h2>What failed, and taught us something</h2>
+  <p>Every prediction was committed before its run. These did not hold.</p>
+  <ul class="fail">
+   <li>A low-rank recurrence lost to "stay flat" on delayed responses. The cause was mostly bfloat16 rounding.</li>
+   <li>A passive lag fit over-credited copying forward 2.8–8.4× on text, and still about 2× on random tokens.</li>
+   <li>Qwen showed no held country in local cuts. The test was confounded: Qwen solved only 5 of 12 items.</li>
+   <li>Local heads are not pure clocks.</li>
+   <li>The "slower than the context = content" cutoff was off by 16×.</li>
+   <li>Spacing positions by surprise did nothing; the inverse spacing hurt.</li>
+   <li>Sparing clock heads from interpolation was the worst arm. That led to the windowed version that works.</li>
+   <li>Six heads repaired only 38% of SmolLM2's text loss.</li>
+   <li>Similar rotary spectra did not predict which heads influence each other.</li>
+   <li>Linear "registers" copied words but not computed intermediates.</li>
+   <li>32 Mamba channels carried 48% of the layer's effect against a 50% threshold.</li>
+   <li>Layer 36 moved animals 49% against a 50% threshold.</li>
+   <li>Speeding up the carrying channels raised the answer's margin. This retired the "closed forget gate" explanation, which had stood for half a day.</li>
+  </ul>
+ </div>
+</section>
+
+<section class="band" id="scope">
+ <div>
+  <h2>A causal microscope for frozen models? Partly</h2>
+  <div class="two">
+   <div>
+    <h3>What is true</h3>
+    <p>A reusable protocol: frozen plans, item hashes, receipts, matched random sets, float32 and exactness checks (an empty swap reproduces prompt B, a full swap reproduces A). It runs on one 12 GB consumer card, and in two architectures it found places that passive methods missed.</p>
+   </div>
+   <div>
+    <h3>What is not yet</h3>
+    <p>The techniques, activation patching and interchange interventions, are established. Each map rests on one or a few small models and small item sets. A microscope is something others can point at their own model. That needs a quickstart that runs the swap and the rescue on an unseen model, then a third architecture.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="words">
+ <div>
+  <h2>Glossary</h2>
+  <dl>
+   <dt>Frozen model</dt><dd>A trained model whose weights we never change. We only read and replace internal values while it runs.</dd>
+   <dt>Rotary embedding (RoPE)</dt><dd>The way most current transformers know token order. Queries and keys are turned by an angle proportional to position, at 64 speeds in Qwen3.</dd>
+   <dt>Head</dt><dd>One attention unit. Qwen3-1.7B has 448 (28 layers × 16). Pairs of heads share one key/value group.</dd>
+   <dt>Previous-token head</dt><dd>A head that looks mostly at the token just before. These are the "clock heads" here.</dd>
+   <dt>Induction head</dt><dd>A head that finds an earlier copy of the current token and predicts what followed it.</dd>
+   <dt>KV cache</dt><dd>The stored keys and values of every past token, which a transformer can attend back to.</dd>
+   <dt>Jacobian lens</dt><dd>The map from a hidden state to the output words it pushes toward, computed exactly by differentiation.</dd>
+   <dt>State-space model, Mamba</dt><dd>A model that carries a fixed-size recurrent state forward token by token instead of keeping every past token.</dd>
+   <dt>Channel, state dimension</dt><dd>Mamba-1.4B's state per layer is 4,096 channels × 16 dimensions. One step size is shared by a channel's 16 dimensions.</dd>
+   <dt>Step Δ, decay A</dt><dd>Together they set how much of the state survives each token: e<sup>ΔA</sup>.</dd>
+   <dt>Interchange (swap)</dt><dd>Copy an internal state from one prompt's run into another's at one moment, then let it continue.</dd>
+   <dt>Rescue</dt><dd>Break something everywhere, then restore it in a chosen few places from a normal run.</dd>
+   <dt>Matched random set</dt><dd>The same number of units drawn at random from the same layers. The control for every localization.</dd>
+   <dt>Preregistration</dt><dd>Writing the predictions and the scoring rule down, and saving them, before the run.</dd>
+   <dt>Nat</dt><dd>A unit of log-probability (natural log). A margin change of 0.5 nat is a factor of about 1.6 in odds.</dd>
+  </dl>
+ </div>
+</section>
+
+<section class="band" id="sources">
+ <div>
+  <h2>Sources</h2>
+  <p>All code and records are public, except where marked.</p>
+  <ul class="src">
+   <li><a href="PAPER.md">PAPER.md</a>: the full synthesis, with limits and related work.</li>
+   <li><a href="lab/">lab/</a> in this repository: plans and reports of the lab's runs 001–009 (Mamba 006–009), and the arrays behind the Mamba checks.</li>
+   <li><a href="https://github.com/anttiluode/ClockToContentPaper">ClockToContentPaper</a> and <a href="https://github.com/anttiluode/ClockToContent">ClockToContent</a>: the clock rescue in three model families.</li>
+   <li><a href="https://github.com/anttiluode/CoolingProbe">CoolingProbe</a>: which heads move with the clock; the three bands; the weight analysis.</li>
+   <li><a href="https://github.com/anttiluode/CoolingTheLens">CoolingTheLens</a>: the slowed clock seen in the Jacobian lens.</li>
+   <li><a href="https://github.com/anttiluode/SurpriseClock">SurpriseClock</a> and <a href="https://github.com/anttiluode/ClockHeadInterpolation">ClockHeadInterpolation</a>: positions, key count, windowed clock heads.</li>
+   <li><a href="https://github.com/anttiluode/RegisterLens">RegisterLens</a>: linear registers and soft snap.</li>
+   <li><a href="https://github.com/anttiluode/BlackBoxLens">BlackBoxLens</a>: identification from forward passes against the exact Jacobian.</li>
+   <li><a href="https://github.com/anttiluode/WhereTimeBecomesContent">WhereTimeBecomesContent</a>: an earlier illustrated synthesis of the clock results.</li>
+   <li>Not public: ResonantHeads, MinaSilloinMinaNyt and the L17H6 relay test. Their results are quoted from the project's coordination log.</li>
+  </ul>
+  <footer><p>Antti Luode, with AI research assistants: Claude Code sessions, Astra (OpenAI Codex) and Gemini. Contributions are listed in the paper.</p></footer>
+ </div>
+</section>
+
+<div id="tip" hidden></div>
+
+<script>
+/*DATA*/const MAMBA={"dims":{"5":{"top_rates":[-0.011053,-0.012012,-0.01088,-0.011368,-0.011582,-0.010181,-0.012992,-0.01146,-0.012259,-0.011191,-0.012848,-0.007763,-0.010999,-0.00952,-0.013517,-0.011696,-0.012916,-0.010611,-0.011462,-0.0083511,-0.010262,-0.0098879,-0.0086168,-0.01718,-0.010801,-0.019382,-0.011729,-0.011614,-0.010332,-0.0097584,-0.0082967,-0.010799,-0.0090098,-0.01169,-0.012373,-0.011621,-0.0065987,-0.0096294,-0.0076816,-0.0080862,-0.012246,-0.011833,-0.010951,-0.010603,-0.0095393,-0.0085393,-0.011542,-0.0087786,-0.0049339,-0.010216,-0.0080934,-0.008873,-0.0078269,-0.012879,-0.010173,-0.022579,-0.0089786,-0.011523,-0.0066525,-0.0073373,-0.0088393,-0.0095208,-0.012638,-0.0081622,-0.0094477,-0.0062631,-0.016497,-0.011301,-0.010272,-0.0077009,-0.0092683,-0.0057694,-0.0086116,-0.0092376,-0.007178,-0.0066367,-0.0086972,-0.0099766,-0.0070499,-0.0072568,-0.010059,-0.0090714,-0.0085743,-0.01766,-0.011235,-0.01059,-0.007114,-0.0072604,-0.0088185,-0.0068047,-0.011432,-0.0069291,-0.0086413,-0.0097297,-0.0090748,-0.0070196,-0.017324,-0.0071649,-0.0088828,-0.0092362,-0.0067922,-0.0091542,-0.0072993,-0.0068493,-0.008566,-0.0064681,-0.010583,-0.0062098,-0.0079211,-0.014698,-0.0072891,-0.0066614,-0.013132,-0.0098461,-0.011118,-0.011755,-0.0080159,-0.0099972,-0.0088773,-0.0087034,-0.0076125,-0.0065896,-0.0097258,-0.0083215,-0.0067203,-0.0085516,-0.0099373,-0.0077994],"rest_curve":[1.0,0.92678,0.85892,0.79603,0.73775,0.68373,0.63367,0.58727,0.54427,0.50442,0.46749,0.43326,0.40153,0.37213,0.34489,0.31963,0.29623,0.27454,0.25444,0.23581,0.21854,0.20254,0.18771,0.17397,0.16123,0.14942,0.13848,0.12834,0.11895,0.11024,0.10217]},"7":{"top_rates":[-0.005627,-0.0060313,-0.0051276,-0.0055976,-0.0055024,-0.0049862,-0.0061935,-0.0051815,-0.005697,-0.0054959,-0.0064564,-0.0039704,-0.0051015,-0.0045901,-0.0063134,-0.0052429,-0.0061294,-0.0052092,-0.0057044,-0.0040099,-0.0047895,-0.0048224,-0.0042352,-0.0094499,-0.0051646,-0.0092854,-0.006131,-0.0054066,-0.0054109,-0.0048831,-0.0042555,-0.005404,-0.0046384,-0.0056674,-0.005323,-0.0055126,-0.0029807,-0.0045946,-0.003425,-0.0038269,-0.0061475,-0.0058321,-0.005166,-0.0050366,-0.005275,-0.0045482,-0.006364,-0.0047736,-0.0022478,-0.0056363,-0.00381,-0.0042107,-0.0035043,-0.011065,-0.0052539,-0.011199,-0.0044374,-0.0057935,-0.0034143,-0.0034722,-0.0045005,-0.0046702,-0.005902,-0.0037033,-0.004919,-0.0032055,-0.0083281,-0.0054037,-0.0050362,-0.0038,-0.0057673,-0.0027934,-0.0044462,-0.0042058,-0.0037384,-0.0033303,-0.0045592,-0.0045423,-0.0036261,-0.0034377,-0.0047189,-0.004308,-0.0039526,-0.0076744,-0.0053633,-0.0051195,-0.0036563,-0.0037533,-0.0042174,-0.0030661,-0.0050484,-0.0034257,-0.0042877,-0.0045967,-0.0044806,-0.0034729,-0.008978,-0.0033781,-0.0044536,-0.0041317,-0.0033004,-0.0049137,-0.0032937,-0.0035521,-0.0042115,-0.0030391,-0.0051413,-0.0027468,-0.0038,-0.0070473,-0.0035809,-0.0032757,-0.33613,-0.0050338,-0.005337,-0.0054059,-0.0038599,-0.007181,-0.0041637,-0.0040681,-0.0032588,-0.0033995,-0.0045782,-0.0039176,-0.003107,-0.0038325,-0.0046484,-0.0037143],"rest_curve":[1.0,0.85592,0.7326,0.62705,0.53671,0.45938,0.3932,0.33655,0.28806,0.24656,0.21103,0.18063,0.1546,0.13233,0.11326,0.09695,0.08298,0.07102,0.06079,0.05203,0.04454,0.03812,0.03263,0.02793,0.0239,0.02046,0.01751,0.01499,0.01283,0.01098,0.0094]},"14":{"top_rates":[-0.048992,-0.054664,-0.048518,-0.053062,-0.054441,-0.049913,-0.059859,-0.047754,-0.051793,-0.050555,-0.06604,-0.040331,-0.051032,-0.041622,-0.059065,-0.050131,-0.055673,-0.050946,-0.056367,-0.042815,-0.045752,-0.043444,-0.043424,-0.050218,-0.043482,-0.06258,-0.05516,-0.052437,-0.044876,-0.045669,-0.043384,-0.05356,-0.042692,-0.053659,-0.048862,-0.04913,-0.033654,-0.044346,-0.037708,-0.038476,-0.05787,-0.058849,-0.050067,-0.051236,-0.029118,-0.042058,-0.054117,-0.046197,-0.030101,-0.044432,-0.040354,-0.046979,-0.040427,-0.052901,-0.048978,-0.093844,-0.044623,-0.052753,-0.041168,-0.039021,-0.044424,-0.048731,-0.067423,-0.038906,-0.048246,-0.035494,-0.078147,-0.052225,-0.049551,-0.03914,-0.033491,-0.029748,-0.042703,-0.045509,-0.029961,-0.042745,-0.055609,-0.043828,-0.046245,-0.033952,-0.049987,-0.044648,-0.043876,-0.045633,-0.054397,-0.052548,-0.043283,-0.044089,-0.044448,-0.033979,-0.048079,-0.032537,-0.044595,-0.05062,-0.044119,-0.041202,-0.08518,-0.038929,-0.044456,-0.04511,-0.042191,-0.040947,-0.035585,-0.042635,-0.043663,-0.033005,-0.050549,-0.028949,-0.038941,-0.072008,-0.039368,-0.042704,-0.022836,-0.047426,-0.054066,-0.056028,-0.048969,-0.046504,-0.048262,-0.043456,-0.037454,-0.042752,-0.04925,-0.048785,-0.032241,-0.044759,-0.049222,-0.037627],"rest_curve":[1.0,0.8209,0.67388,0.55319,0.45412,0.37279,0.30602,0.25121,0.20622,0.16929,0.13897,0.11408,0.09365,0.07688,0.06311,0.05181,0.04253,0.03491,0.02866,0.02353,0.01931,0.01585,0.01301,0.01068,0.00877,0.0072,0.00591,0.00485,0.00398,0.00327,0.00268]}}};/*END*/
+{
+const $=s=>document.querySelector(s);
+const tip=$('#tip');
+function showTip(h,x,y){tip.innerHTML=h;tip.hidden=false;const r=tip.getBoundingClientRect();let L=x+14,T=y+14;if(L+r.width>innerWidth-8)L=x-r.width-14;if(T+r.height>innerHeight-8)T=y-r.height-14;tip.style.left=Math.max(8,L)+'px';tip.style.top=Math.max(8,T)+'px'}
+function hideTip(){tip.hidden=true}
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;return e}
+
+/* Figure 1 */
+const GROUPS=[{id:'t',name:'Transformers, rotary clock at half speed'},{id:'m',name:'Mamba-1.4B, recurrent state copied from prompt A into prompt B'}];
+const ROWS=[
+ {g:'t',label:'Qwen3-1.7B, induction, 6 of 448 heads',what:'damage repaired',c:0.985,r:0.000,cs:'0.985',rs:'0.000',src:'ClockToContentPaper, section 4.3'},
+ {g:'t',label:'SmolLM2-1.7B, induction, 6 of 768 heads',what:'damage repaired',c:0.947,r:0.002,cs:'0.947',rs:'0.002',src:'ClockToContentPaper, section 4.3'},
+ {g:'t',label:'Pythia-1b, induction, 6 of 128 heads',what:'damage repaired',c:0.963,r:0.028,cs:'0.963',rs:'0.028',src:'ClockToContentPaper, section 4.3'},
+ {g:'t',label:'Qwen3-1.7B, ordinary text, 6 heads',what:'damage repaired',c:0.807,r:0.051,cs:'0.807',rs:'0.051',src:'ClockToContentPaper, section 4.4'},
+ {g:'t',label:'SmolLM2-1.7B, ordinary text, 6 heads',what:'damage repaired (prediction failed)',c:0.384,r:0.020,cs:'0.384',rs:'0.020',src:'ClockToContentPaper, section 4.4'},
+ {g:'t',label:'Qwen3-1.7B, Jacobian lens, 27 of 224 kv groups slowed',what:'change reproduced',c:0.94,r:0.19,cs:'0.94',rs:'0.19',src:'CoolingTheLens'},
+ {g:'m',label:'capital, 8 of 48 layers',what:'answer gap moved',c:0.99,r:0.009,cs:'0.99',rs:'0.009',src:'lab run 006'},
+ {g:'m',label:'country, 128 of 4,096 channels',what:"share of layer 36's transfer",c:0.93,r:0.001,cs:'0.93',rs:'0.001',src:'lab run 008'},
+ {g:'m',label:'new descriptions, capital, 128 channels',what:"share of layer 36's transfer",c:0.958,r:0.0006,cs:'0.958',rs:'0.0006',src:'lab run 009, part A'}
+];
+$('#dumb').innerHTML=GROUPS.map(g=>`<div class="dg">${g.name}</div>`+ROWS.map((r,i)=>r.g!==g.id?'':`<div class="dr"><div class="dl"><span>${r.label}</span><span class="dw">${r.what}</span></div><div class="dt"><i class="dc" style="left:${r.r*100}%;width:${(r.c-r.r)*100}%"></i><b class="dot s2" style="left:${r.r*100}%" data-i="${i}" data-k="r" tabindex="0"></b><b class="dot s1" style="left:${r.c*100}%" data-i="${i}" data-k="c" tabindex="0"></b></div><div class="dv">${r.cs} / ${r.rs}</div></div>`).join('')).join('');
+$('#dumbtab tbody').innerHTML=ROWS.map(r=>`<tr><td>${r.label}</td><td>${r.what}</td><td>${r.cs}</td><td>${r.rs}</td><td>${r.src}</td></tr>`).join('');
+function dotTip(e){const d=e.target.closest('.dot');if(!d)return;const r=ROWS[+d.dataset.i];const chosen=d.dataset.k==='c';const b=d.getBoundingClientRect();showTip(`<b>${chosen?'Chosen set':'Random set, median'}</b><br>${r.label}<br>${r.what}: ${chosen?r.cs:r.rs}<br><span style="color:var(--ink2)">${r.src}</span>`,e.clientX||b.right,e.clientY||b.bottom)}
+$('#dumb').addEventListener('pointerover',dotTip);$('#dumb').addEventListener('focusin',dotTip);
+$('#dumb').addEventListener('pointerout',hideTip);$('#dumb').addEventListener('focusout',hideTip);
+
+/* rotary planes */
+const ctx=$('#ctx'),spd=$('#spd'),rope=$('#rope');
+const TH=[...Array(64).keys()].map(k=>Math.pow(1e6,-2*k/128));
+const fmtN=v=>v>=1e6?(v/1e6).toFixed(1)+' million':v>=1e4?Math.round(v/1000)+',000':Math.round(v).toLocaleString('en-US');
+function drawRope(){
+ const C=Math.pow(2,+ctx.value),s=Math.pow(2,+spd.value);
+ $('#ctxo').textContent=fmtN(C)+' tokens';$('#spdo').textContent=s.toFixed(2)+(Math.abs(s-1)<0.01?' (normal)':Math.abs(s-0.5)<0.01?' (half speed, as in the experiments)':'');
+ const W=rope.clientWidth||600,H=150,l=8,r=8,x0=0,x1=8;
+ const X=lg=>l+(lg-x0)/(x1-x0)*(W-l-r);
+ rope.replaceChildren();
+ const lc=Math.log10(C),lf=Math.log10(16*C);
+ const band=(a,b,c)=>{const xa=X(Math.max(x0,a)),xb=X(Math.min(x1,b));if(xb>xa)rope.append(el('rect',{x:xa,y:20,width:xb-xa,height:70,fill:c,opacity:.14}))};
+ band(x0,lc,'var(--s1)');band(lc,lf,'var(--s3)');band(lf,x1,'var(--s2)');
+ for(let d=0;d<=8;d++){rope.append(el('line',{x1:X(d),x2:X(d),y1:92,y2:98,stroke:'var(--ink2)'}));rope.append(el('text',{x:X(d),y:114,'text-anchor':d===0?'start':d===8?'end':'middle'},d===0?'1':'10'+'⁰¹²³⁴⁵⁶⁷⁸'[d]))}
+ rope.append(el('text',{x:W/2,y:138,'text-anchor':'middle'},'tokens per full turn (log scale)'));
+ const cnt=[0,0,0];
+ TH.forEach((t,k)=>{const lam=2*Math.PI/(s*t),lg=Math.log10(lam);const b=lam<=C?0:lam<=16*C?1:2;cnt[b]++;
+  const c=el('circle',{cx:X(Math.min(x1,lg)),cy:k%2?48:62,r:W<560?3.2:5,fill:['var(--s1)','var(--s3)','var(--s2)'][b],stroke:'var(--bg)','stroke-width':1.5,tabindex:0});
+  c.dataset.k=k;c.dataset.l=lam;c.dataset.b=b;rope.append(c)});
+ $('#ropeo').textContent=`Of the 64 planes: ${cnt[0]} work as a clock, ${cnt[1]} form the sloped floor, and ${cnt[2]} act as content at this length.`;
+}
+function ropeTip(e){const c=e.target;if(c.tagName!=='circle')return;const C=Math.pow(2,+ctx.value),lam=+c.dataset.l;showTip(`<b>Plane ${c.dataset.k}</b> (of 0–63)<br>one full turn every ${fmtN(lam)} tokens<br>turns ${(C/lam).toFixed(C/lam<1?3:1)} times across this context<br>${['clock','floor','content'][+c.dataset.b]}`,e.clientX||c.getBoundingClientRect().right,e.clientY||c.getBoundingClientRect().bottom)}
+rope.addEventListener('pointerover',ropeTip);rope.addEventListener('focusin',ropeTip);rope.addEventListener('pointerout',hideTip);rope.addEventListener('focusout',hideTip);
+ctx.addEventListener('input',drawRope);spd.addEventListener('input',drawRope);
+$('#p1').addEventListener('click',()=>{ctx.value=Math.log2(100);spd.value=-1;drawRope()});
+$('#p2').addEventListener('click',()=>{ctx.value=10;spd.value=0;drawRope()});
+
+/* Mamba retention */
+const ret=$('#ret'),cmul=$('#cmul');let dim='7';
+const median=a=>{const v=a.slice().sort((x,y)=>x-y),m=v.length;return m%2?v[(m-1)/2]:(v[m/2-1]+v[m/2])/2};
+const topCurve=(d,c)=>{const r=MAMBA.dims[d].top_rates,o=[];for(let n=0;n<=30;n++)o.push(median(r.map(x=>Math.exp(c*x*n))));return o};
+let hoverN=null;
+function drawRet(){
+ if(!MAMBA.dims){ret.replaceChildren(el('text',{x:10,y:30},'Data block missing: run check_mamba.py'));return}
+ const v=+cmul.value,c=Math.pow(5.3,v);
+ $('#cmulo').textContent=(c>=1?c.toFixed(2):'1/'+(1/c).toFixed(2));
+ const base=topCurve(dim,1),sped=topCurve(dim,c),rest=MAMBA.dims[dim].rest_curve;
+ const W=ret.clientWidth||600,H=300,wide=W>=560,l=40,r=wide?150:12,t=12,b=40;
+ const X=n=>l+n/30*(W-l-r),Y=y=>t+(1-y)*(H-t-b);
+ ret.replaceChildren();
+ for(const g of [0,0.25,0.5,0.75,1]){ret.append(el('line',{x1:l,x2:W-r,y1:Y(g),y2:Y(g),stroke:'var(--line)'}));ret.append(el('text',{x:l-8,y:Y(g)+4,'text-anchor':'end'},g))}
+ for(const n of [0,10,20,30])ret.append(el('text',{x:X(n),y:H-b+18,'text-anchor':'middle'},n));
+ ret.append(el('text',{x:(l+W-r)/2,y:H-4,'text-anchor':'middle'},'filler tokens'));
+ const path=(a,col,dash)=>ret.append(el('path',{d:a.map((y,n)=>(n?'L':'M')+X(n).toFixed(1)+' '+Y(y).toFixed(1)).join(''),fill:'none',stroke:col,'stroke-width':2.2,'stroke-dasharray':dash||'none','stroke-linejoin':'round'}));
+ path(rest,'var(--s2)');path(base,'var(--s1)');if(Math.abs(v)>0.004)path(sped,'var(--s1)','7 5');
+ if(wide){const lab=[[base[30],'carrying 128'],[rest[30],'other 3,968']];if(Math.abs(v)>0.004)lab.push([sped[30],'carrying × '+$('#cmulo').textContent]);
+  lab.sort((p,q)=>q[0]-p[0]);let last=-99;lab.forEach(([y,s])=>{let yy=Math.max(Y(y)+4,last+16);last=yy;ret.append(el('text',{x:W-r+8,y:yy,style:'fill:var(--ink)'},s))})}
+ if(hoverN!==null){const n=hoverN;ret.append(el('line',{x1:X(n),x2:X(n),y1:t,y2:H-b,stroke:'var(--ink2)','stroke-dasharray':'2 3'}));
+  for(const [y,col] of [[base[n],'var(--s1)'],[rest[n],'var(--s2)']].concat(Math.abs(v)>0.004?[[sped[n],'var(--s1)']]:[]))ret.append(el('circle',{cx:X(n),cy:Y(y),r:4.5,fill:col,stroke:'var(--bg)','stroke-width':2}))}
+ $('#reto').textContent=`After 30 filler tokens, in dimension ${dim}: the carrying channels keep ${base[30].toFixed(3)} of their state, the others ${rest[30].toFixed(4)}`+(Math.abs(v)>0.004?`; with the step × ${$('#cmulo').textContent}, the carrying channels keep ${sped[30].toFixed(3)}.`:'.');
+ const m=$('#meas');
+ if(Math.abs(v-1)<0.006)m.innerHTML='<b>Measured in 009, part D (× 5.3 over the filler):</b> the correct capital\'s margin over the other 11 capitals <em>rose</em> by a median 0.54 nat, better in 8 of 12 items. Random 128-channel sets changed it by less than 0.04 nat. The country question rose by 0.50.';
+ else if(Math.abs(v+1)<0.006)m.innerHTML='<b>Measured in 009, part D (÷ 5.3 over the filler):</b> the margin <em>fell</em> by a median 0.45 nat, worse in 8 of 12 items. Random sets: under 0.02 nat.';
+ else if(Math.abs(v)<=0.004)m.innerHTML='<b>Normal step.</b> Move the slider, or choose a measured setting. 009 measured × 5.3 (the step of the rest of the layer) and ÷ 5.3.';
+ else m.innerHTML='<b>Not measured at this value.</b> 009 measured only × 5.3 and ÷ 5.3. The dashed curve applies the multiplier to each carrying channel\'s measured rate, as 009 did to the step; 009 also scaled what the filler writes.';
+}
+ret.addEventListener('pointermove',e=>{if(!MAMBA.dims)return;const b=ret.getBoundingClientRect(),W=b.width,wide=W>=560,l=40,r=wide?150:12;const n=Math.round(Math.min(30,Math.max(0,(e.clientX-b.left-l)/(W-l-r)*30)));hoverN=n;drawRet();
+ const c=Math.pow(5.3,+cmul.value),base=topCurve(dim,1)[n],rest=MAMBA.dims[dim].rest_curve[n],sped=topCurve(dim,c)[n];
+ showTip(`<b>After ${n} filler tokens</b>, dimension ${dim}<br>carrying 128: ${base.toFixed(3)}<br>`+(Math.abs(+cmul.value)>0.004?`carrying × ${$('#cmulo').textContent}: ${sped.toFixed(3)}<br>`:'')+`other 3,968: ${rest.toFixed(4)}`,e.clientX,e.clientY)});
+ret.addEventListener('pointerleave',()=>{hoverN=null;hideTip();drawRet()});
+cmul.addEventListener('input',drawRet);
+document.querySelectorAll('[data-dim]').forEach(bt=>bt.addEventListener('click',()=>{dim=bt.dataset.dim;document.querySelectorAll('[data-dim]').forEach(x=>x.setAttribute('aria-pressed',x===bt?'true':'false'));drawRet()}));
+$('#c0').addEventListener('click',()=>{cmul.value=-1;drawRet()});$('#c1').addEventListener('click',()=>{cmul.value=0;drawRet()});$('#c2').addEventListener('click',()=>{cmul.value=1;drawRet()});
+
+/* overlap bars */
+const OV=[['summed step over the filler',0],['retention, slowest dimension',0],['retention, mean log',0],['retention, arithmetic mean',3],['built-in decay A, slowest dimension',25],['built-in decay A, mean over dimensions',43]];
+$('#ovl').innerHTML=OV.map(([s,v])=>`<div><span>${s}</span><span class="track"><i style="width:${v/50*100}%"></i><span class="chance" style="left:${4/50*100}%"></span></span><span>${v}</span></div>`).join('');
+
+const ro=new ResizeObserver(()=>{drawRope();drawRet()});ro.observe(rope);ro.observe(ret);
+drawRope();drawRet();
+}
+</script>
+</body>
+</html>
